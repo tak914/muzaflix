@@ -1786,6 +1786,47 @@ border-right: 1px solid rgba(255,255,255,0.06);
     }
     .muzaflix-backdrop.active { opacity: 1; visibility: visible; }
 
+    /* ─── MODAL: manija para deslizar hacia abajo (solo táctil) ── */
+    .modal-grab { display: none; }
+    @media (pointer: coarse) {
+      .modal-grab {
+        display: block;
+        position: absolute; top: 8px; left: 50%;
+        transform: translateX(-50%);
+        width: 40px; height: 4px; border-radius: 2px;
+        background: rgba(255,255,255,0.5);
+        z-index: 6; pointer-events: none;
+      }
+      #modal.forced-fullscreen .modal-grab { display: none; }
+    }
+    #modal { overscroll-behavior: contain; }
+
+    /* ─── DOBLE TOQUE EN UN PÓSTER → Mi Lista ─────────────────── */
+    body { touch-action: manipulation; }   /* sin zoom por doble toque (el pellizco sigue funcionando) */
+    .card, #explorar-grid > div, #mbn-milista-grid > div, #catalog-grid > div {
+      -webkit-user-select: none; user-select: none;
+    }
+    .mz-dt-heart {
+      position: fixed; z-index: 3000; pointer-events: none;
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+      transform: translate(-50%, -50%);
+      animation: mzDtHeart 0.95s ease forwards;
+    }
+    .mz-dt-heart svg { width: 84px; height: 84px; filter: drop-shadow(0 4px 18px rgba(0,0,0,0.55)); }
+    .mz-dt-heart span {
+      font-family: 'DM Sans', sans-serif; font-size: 0.78rem; font-weight: 500; color: #fff;
+      background: rgba(10,12,10,0.82); border: 1px solid rgba(255,255,255,0.12);
+      padding: 5px 12px; border-radius: 999px; white-space: nowrap;
+    }
+    @keyframes mzDtHeart {
+      0%   { transform: translate(-50%,-50%) scale(0.3); opacity: 0; }
+      18%  { transform: translate(-50%,-50%) scale(1.18); opacity: 1; }
+      32%  { transform: translate(-50%,-50%) scale(0.96); }
+      45%  { transform: translate(-50%,-50%) scale(1); }
+      78%  { transform: translate(-50%,-50%) scale(1); opacity: 1; }
+      100% { transform: translate(-50%,-62%) scale(1); opacity: 0; }
+    }
+
     /* ─── BOTTOM TAB BAR (solo mobile ≤768px) ────────────────── */
 
     /* Oculto por defecto — solo visible dentro del @media mobile */
@@ -1897,53 +1938,87 @@ border-right: 1px solid rgba(255,255,255,0.06);
       .muzaflix-offcanvas { display: none !important; }
       .muzaflix-backdrop { display: none !important; }
 
-      /* Espacio para que el contenido no quede tapado por la tab bar */
-      body { padding-bottom: 64px; }
+      /* Espacio para que el contenido no quede tapado por la barra flotante */
+      body { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
 
-      /* Tab bar fija en el fondo */
+      /* ── Barra flotante estilo Instagram (píldora de vidrio, solo íconos) ── */
       #muzaflix-bottom-nav {
         display: flex;
         position: fixed;
-        bottom: 0; left: 0; right: 0;
-        height: 60px;
-        background: rgba(10,12,10,0.92);
-        backdrop-filter: blur(12px);
-        -webkit-backdrop-filter: blur(12px);
-        border-top: 1px solid rgba(0,255,102,0.10);
+        left: 16px; right: 16px;
+        bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+        height: 64px;
+        padding: 6px;
+        background: rgba(28,30,33,0.62);
+        backdrop-filter: blur(24px) saturate(180%);
+        -webkit-backdrop-filter: blur(24px) saturate(180%);
+        border: 1px solid rgba(255,255,255,0.10);
+        border-radius: 999px;
+        box-shadow: 0 8px 30px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.06);
         z-index: 1060;
         align-items: stretch;
-        justify-content: space-around;
-        padding-bottom: env(safe-area-inset-bottom, 0px);
+        justify-content: space-between;
       }
+
+      /* Píldora que se desliza detrás de la pestaña activa */
+      .mbn-indicator {
+        position: absolute;
+        top: 6px; bottom: 6px; left: 6px;
+        width: calc((100% - 12px) / 4);
+        border-radius: 999px;
+        background: rgba(255,255,255,0.16);
+        transition: transform 0.35s cubic-bezier(0.32, 0.72, 0, 1);
+        pointer-events: none;
+      }
+      #muzaflix-bottom-nav:has(#mbn-tab-explorar.active) .mbn-indicator { transform: translateX(100%); }
+      #muzaflix-bottom-nav:has(#mbn-tab-milista.active)  .mbn-indicator { transform: translateX(200%); }
+      #muzaflix-bottom-nav:has(#mbn-tab-social.active)   .mbn-indicator { transform: translateX(300%); }
+      /* Si ninguna pestaña de la barra está activa, ocultar la píldora */
+      #muzaflix-bottom-nav:not(:has(.mbn-tab.active)) .mbn-indicator { opacity: 0; }
 
       .mbn-tab {
         display: flex;
-        flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 4px;
         flex: 1;
         background: none;
         border: none;
-        color: #668872;
-        font-family: 'DM Sans', sans-serif;
-        font-size: 0.6rem;
-        font-weight: 500;
-        letter-spacing: 0.3px;
+        color: #fff;
         cursor: pointer;
-        padding: 6px 4px;
-        transition: color 0.2s;
+        padding: 0;
         -webkit-tap-highlight-color: transparent;
         position: relative;
+        z-index: 1;
+        border-radius: 999px;
       }
       .mbn-tab svg {
-        width: 22px; height: 22px;
-        stroke: #668872; fill: none; stroke-width: 1.8;
-        transition: stroke 0.2s, transform 0.2s;
+        width: 26px; height: 26px;
+        stroke: #fff; fill: none; stroke-width: 1.8;
+        stroke-linecap: round; stroke-linejoin: round;
+        transition: transform 0.2s, stroke-width 0.2s, fill 0.2s;
       }
-      .mbn-tab.active { color: var(--accent); }
-      .mbn-tab.active svg { stroke: var(--accent); }
+      /* Pestaña activa: mismo ícono, en verde y un poco más grueso */
+      .mbn-tab.active svg { stroke: var(--accent); stroke-width: 2.3; }
       .mbn-tab:active svg { transform: scale(0.88); }
+
+      /* Punto rojo de notificación (como Instagram) */
+      #mbn-social-req-dot {
+        top: 50% !important; right: auto !important;
+        left: calc(50% + 6px);
+        margin-top: -16px;
+        width: 10px; height: 10px;
+        background: #ff3040;
+        border: 0;
+        box-shadow: none;
+      }
+
+      /* Pantallas full-screen: dejar lugar a la barra flotante */
+      #mbn-explorar-screen,
+      #mbn-milista-screen,
+      #mbn-social-screen { padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px)) !important; }
+
+      /* Toast de long-press por encima de la barra */
+      .cw-long-press-toast { bottom: calc(100px + env(safe-area-inset-bottom, 0px)) !important; }
     }
 
     /* En desktop/tablet: ocultar bottom nav y pantallas mobile */
@@ -2288,22 +2363,19 @@ border-right: 1px solid rgba(255,255,255,0.06);
 
   <!-- ─── BOTTOM TAB BAR (mobile only) ────────────────────────── -->
   <nav id="muzaflix-bottom-nav">
+    <span class="mbn-indicator" aria-hidden="true"></span>
     <button class="mbn-tab active" id="mbn-tab-inicio" aria-label="Inicio">
       <svg width="22" height="22" viewBox="0 0 24 24"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V9.5z"/><polyline points="9 21 9 12 15 12 15 21"/></svg>
-      Inicio
     </button>
     <button class="mbn-tab" id="mbn-tab-explorar" aria-label="Explorar">
       <svg width="22" height="22" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-      Explorar
     </button>
     <button class="mbn-tab" id="mbn-tab-milista" aria-label="Mi Lista">
       <svg width="22" height="22" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
-      Mi Lista
     </button>
-    <button class="mbn-tab" id="mbn-tab-social" aria-label="Social" style="position:relative;">
+    <button class="mbn-tab" id="mbn-tab-social" aria-label="Social">
       <svg width="22" height="22" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-      <span id="mbn-social-req-dot" class="social-req-dot" style="display:none;top:2px;right:18px;"></span>
-      Social
+      <span id="mbn-social-req-dot" class="social-req-dot" style="display:none;"></span>
     </button>
   </nav>
 
@@ -2901,6 +2973,7 @@ border-right: 1px solid rgba(255,255,255,0.06);
       <div class="modal-header">
         <img id="modal-backdrop-img" src="" alt="" />
         <div class="modal-header-gradient"></div>
+        <div class="modal-grab" aria-hidden="true"></div>
         <button id="close-btn" aria-label="Cerrar">✕</button>
         <button id="fullscreen-btn" title="Pantalla Completa">⛶</button>
       </div>
@@ -2948,18 +3021,23 @@ border-right: 1px solid rgba(255,255,255,0.06);
       <!-- ── Player ── -->
       <div class="modal-body">
         <div class="server-selector" id="server-selector">
-          <button type="button" class="server-btn" data-server="imdb" onclick="selectServer('imdb')">
-            Servidor 1
+          <button type="button" class="server-btn active" data-server="cinesrc" onclick="selectServer('cinesrc')">
+            Servidor 1 <span class="server-badge">Recomendado</span>
           </button>
-          <button type="button" class="server-btn" data-server="cinesrc" onclick="selectServer('cinesrc')">
-            Servidor 2 <span class="server-badge">Español Latino</span>
+          <button type="button" class="server-btn" data-server="vidlink" onclick="selectServer('vidlink')">
+            Servidor 2
+          </button>
+          <!-- SERVIDORES 3, 4 y 5 DESACTIVADOS
+          <button type="button" class="server-btn" data-server="multiembed" onclick="selectServer('multiembed')">
+            Servidor 3 <span class="server-badge">Multi-Servidor</span>
           </button>
           <button type="button" class="server-btn" data-server="vidsrc" onclick="selectServer('vidsrc')">
-            Servidor 3
+            Servidor 4 <span class="server-badge">VidSrc.mov</span>
           </button>
-          <button type="button" class="server-btn active" data-server="sbs" onclick="selectServer('sbs')">
-            Servidor 4 <span class="server-badge">Sub Español</span>
+          <button type="button" class="server-btn" data-server="autoembed" onclick="selectServer('autoembed')">
+            Servidor 5
           </button>
+          -->
         </div>
         <div class="player-wrap">
           <iframe
@@ -2985,7 +3063,7 @@ border-right: 1px solid rgba(255,255,255,0.06);
             Siguiente capítulo ▶
           </button>
         </div>
-        <p class="player-note">Servidor PlayIMDb Activo · Si hay problemas, usa ⛶ pantalla completa.</p>
+        <p class="player-note">Servidor 1 Activo · Multi-idioma (incluye Español Latino) · Si hay problemas, usa ⛶ pantalla completa.</p>
       </div>
 
       <!-- ── Episodes Panel (TV only, above cast) ── -->
@@ -3028,16 +3106,17 @@ border-right: 1px solid rgba(255,255,255,0.06);
     // las lee como window.API_KEY / window.API_BASE para armar sus URLs.
     window.API_KEY  = API_KEY;
     window.API_BASE = API_BASE;
-    const STREAM_MOVIE  = "https://streamimdb.ru/embed/movie/";
-    const STREAM_TV     = "https://streamimdb.ru/embed/tv/";
-    const CINESRC_MOVIE = "https://cinesrc.st/embed/movie/";
-    const CINESRC_TV    = "https://cinesrc.st/embed/tv/";
-    const VIDSRC_MOVIE  = "https://vidsrc.cc/v2/embed/movie/";
-    const VIDSRC_TV     = "https://vidsrc.cc/v2/embed/tv/";
-    const SBS_MOVIE     = "https://vidsrc.sbs/embed/movie/";
-    const SBS_TV        = "https://vidsrc.sbs/embed/tv/";
-    const IMG_BASE      = "https://image.tmdb.org/t/p/w500";
-    const IMG_LG        = "https://image.tmdb.org/t/p/w1280";
+    const CINESRC_MOVIE    = "https://cinesrc.st/embed/movie/";
+    const CINESRC_TV       = "https://cinesrc.st/embed/tv/";
+    const VIDLINK_MOVIE    = "https://vidlink.pro/movie/";
+    const VIDLINK_TV       = "https://vidlink.pro/tv/";
+    const MULTIEMBED_BASE  = "https://multiembed.mov/";
+    const VIDSRCMOV_MOVIE  = "https://vidsrc.mov/embed/movie/";
+    const VIDSRCMOV_TV     = "https://vidsrc.mov/embed/tv/";
+    const AUTOEMBED_MOVIE  = "https://player.autoembed.cc/embed/movie/";
+    const AUTOEMBED_TV     = "https://player.autoembed.cc/embed/tv/";
+    const IMG_BASE         = "https://image.tmdb.org/t/p/w500";
+    const IMG_LG           = "https://image.tmdb.org/t/p/w1280";
 
     /* ─── FILTRO DE CONTENIDO ADULTO (red de seguridad) ───────────
        Cualquier llamada a la API de TMDB pasa por acá. Si la URL es
@@ -3075,14 +3154,11 @@ border-right: 1px solid rgba(255,255,255,0.06);
     let currentItem     = null;  // objeto completo del item abierto
     let currentImdbId   = null;
     let currentType     = null;  // 'movie' | 'tv'
-    let currentServer   = 'sbs'; // 'imdb' | 'cinesrc' | 'vidsrc' | 'sbs'
+    let currentServer   = 'cinesrc'; // 'cinesrc' | 'vidlink'  (multiembed, vidsrc y autoembed desactivados)
     let currentSeason   = 1;
     let currentEpisode  = 1;
 
-    /* ─── SELECTOR DE SERVIDORES ───────────────────────────
-       'imdb'    -> streamimdb.ru (requiere IMDb ID)
-       'cinesrc' -> cinesrc.st (usa el ID de TMDB, multi-idioma
-                    incluyendo Español Latino) ────────────── */
+    /* ─── SELECTOR DE SERVIDORES ─────────────────────────── */
     function buildCinesrcParams() {
       const params = new URLSearchParams();
       params.set("color", "#00ff66");     // acento verde de Muzaflix
@@ -3105,91 +3181,101 @@ border-right: 1px solid rgba(255,255,255,0.06);
       return params;
     }
 
-    /* 'sbs' -> vidsrc.sbs (usa el ID de TMDB, soporta resume con "t="
-       y subtítulo preseleccionado en español con "sub=es") */
-    function buildSbsParams() {
+    function buildVidlinkParams() {
       const params = new URLSearchParams();
-      params.set("autoplay", "1");
-      params.set("color", "00ff66");  // acá va sin el '#', a diferencia de CineSrc
-      params.set("sub", "es");
-
-      if (currentItem) {
-        const saved = getProgress(currentItem.id);
-        if (saved && saved.sec > 5) {
-          const mismoEpisodio = currentType !== "tv"
-            || (Number(saved.season) === Number(currentSeason) && Number(saved.episode) === Number(currentEpisode));
-          if (mismoEpisodio) {
-            params.set("t", Math.floor(saved.sec));
-          }
-        }
-      }
+      params.set("primaryColor", "00ff66");
+      params.set("secondaryColor", "050705");
+      params.set("iconColor", "00ff66");
+      params.set("autoplay", "false");
       return params;
     }
 
     function buildPlayerUrl(server) {
       server = server || currentServer;
       if (currentType === "movie") {
+        if (!currentItem) return "";
         if (server === "cinesrc") {
-          return currentItem ? `${CINESRC_MOVIE}${currentItem.id}?${buildCinesrcParams().toString()}` : "";
+          return `${CINESRC_MOVIE}${currentItem.id}?${buildCinesrcParams().toString()}`;
         }
-        if (server === "vidsrc") {
-          return currentImdbId ? `${VIDSRC_MOVIE}${currentImdbId}?poster=true&autoPlay=false` : "";
+        if (server === "vidlink") {
+          return `${VIDLINK_MOVIE}${currentItem.id}?${buildVidlinkParams().toString()}`;
         }
-        if (server === "sbs") {
-          return currentItem ? `${SBS_MOVIE}${currentItem.id}?${buildSbsParams().toString()}` : "";
-        }
-        return currentImdbId ? `${STREAM_MOVIE}${currentImdbId}/` : "";
+        // SERVIDORES 3, 4 y 5 DESACTIVADOS
+        // if (server === "multiembed") {
+        //   return `${MULTIEMBED_BASE}?video_id=${currentItem.id}&tmdb=1`;
+        // }
+        // if (server === "vidsrc") {
+        //   return `${VIDSRCMOV_MOVIE}${currentItem.id}`;
+        // }
+        // if (server === "autoembed") {
+        //   return `${AUTOEMBED_MOVIE}${currentItem.id}`;
+        // }
+        return `${CINESRC_MOVIE}${currentItem.id}?${buildCinesrcParams().toString()}`;
       }
       // TV
+      if (!currentItem) return "";
       if (server === "cinesrc") {
-        if (!currentItem) return "";
         const params = buildCinesrcParams();
         params.set("s", currentSeason);
         params.set("e", currentEpisode);
         return `${CINESRC_TV}${currentItem.id}?${params.toString()}`;
       }
-      if (server === "vidsrc") {
-        return currentImdbId
-          ? `${VIDSRC_TV}${currentImdbId}/${currentSeason}/${currentEpisode}?poster=true&autoPlay=false`
-          : "";
+      if (server === "vidlink") {
+        return `${VIDLINK_TV}${currentItem.id}/${currentSeason}/${currentEpisode}?${buildVidlinkParams().toString()}`;
       }
-      if (server === "sbs") {
-        return currentItem
-          ? `${SBS_TV}${currentItem.id}/${currentSeason}/${currentEpisode}?${buildSbsParams().toString()}`
-          : "";
-      }
-      return currentImdbId ? `${STREAM_TV}${currentImdbId}/${currentSeason}/${currentEpisode}` : "";
+      // SERVIDORES 3, 4 y 5 DESACTIVADOS
+      // if (server === "multiembed") {
+      //   return `${MULTIEMBED_BASE}?video_id=${currentItem.id}&tmdb=1&s=${currentSeason}&e=${currentEpisode}`;
+      // }
+      // if (server === "vidsrc") {
+      //   return `${VIDSRCMOV_TV}${currentItem.id}/${currentSeason}/${currentEpisode}`;
+      // }
+      // if (server === "autoembed") {
+      //   return `${AUTOEMBED_TV}${currentItem.id}/${currentSeason}/${currentEpisode}`;
+      // }
+      const params = buildCinesrcParams();
+      params.set("s", currentSeason);
+      params.set("e", currentEpisode);
+      return `${CINESRC_TV}${currentItem.id}?${params.toString()}`;
     }
 
     function updatePlayerNote() {
       const note = document.querySelector(".player-note");
       if (!note) return;
       const textos = {
-        cinesrc: "Servidor 2 Activo · Multi-idioma (incluye Español Latino) · Si hay problemas, usa ⛶ pantalla completa.",
-        vidsrc:  "Servidor 3 Activo · Si hay problemas, probá el Servidor 1 o 2 · Usa ⛶ pantalla completa.",
-        sbs:     "Servidor 4 Activo · Subtítulo en español preseleccionado · Usa ⛶ pantalla completa.",
-        imdb:    "Servidor PlayIMDb Activo · Si hay problemas, usa ⛶ pantalla completa."
+        cinesrc:    "Servidor 1 Activo · Multi-idioma (incluye Español Latino) · Si hay problemas, usa ⛶ pantalla completa.",
+        vidlink:    "Servidor 2 Activo · Rápido y limpio · Subtítulos y audio configurable · Usa ⛶ pantalla completa."
+        // SERVIDORES 3, 4 y 5 DESACTIVADOS
+        // multiembed: "Servidor 3 Activo · Multi-Servidor (varias opciones internas) · Usa ⛶ pantalla completa.",
+        // vidsrc:     "Servidor 4 Activo · VidSrc.mov · Usa ⛶ pantalla completa.",
+        // autoembed:  "Servidor 5 Activo · Multi-fuente de respaldo · Usa ⛶ pantalla completa."
       };
-      note.textContent = textos[currentServer] || textos.imdb;
+      note.textContent = textos[currentServer] || textos.cinesrc;
     }
 
-    // ── Sandbox dinámico por servidor ──────────────────────────
-    // "cinesrc" (Servidor 2) abre anuncios/redirects si tiene permiso de
-    // popups o navegación de nivel superior, así que a ese lo dejamos SIN
-    // allow-popups / allow-popups-to-escape-sandbox / allow-top-navigation*.
-    // Los demás servidores mantienen el set más permisivo original por si
-    // alguno lo necesita para funcionar correctamente.
+    // ── Sandbox dinámico ──────────────────────────
+    // CineSrc funciona con sandbox estricto bloqueando popups y redirects.
+    // Otros reproductores (como VidLink o VidSrc) chequean si están dentro de un sandbox
+    // y exigen que se retire para poder reproducir sin advertencias.
     const SANDBOX_RESTRICTIVO = "allow-scripts allow-same-origin allow-presentation allow-forms allow-orientation-lock allow-pointer-lock allow-modals";
     const SANDBOX_PERMISIVO  = "allow-scripts allow-same-origin allow-presentation allow-forms allow-top-navigation-by-user-activation allow-popups allow-popups-to-escape-sandbox allow-orientation-lock allow-pointer-lock allow-modals";
 
     function getSandboxForServer(server) {
-      return server === "cinesrc" ? SANDBOX_RESTRICTIVO : SANDBOX_PERMISIVO;
+      if (server === "cinesrc") {
+        return SANDBOX_RESTRICTIVO;
+      }
+      return null;
     }
 
     function loadCurrentPlayer() {
       const url = buildPlayerUrl();
       if (!url) return;
-      movieFrame.setAttribute("sandbox", getSandboxForServer(currentServer));
+      const sb = getSandboxForServer(currentServer);
+      if (sb) {
+        movieFrame.setAttribute("sandbox", sb);
+      } else {
+        movieFrame.removeAttribute("sandbox");
+      }
       movieFrame.src = "about:blank";
       setTimeout(() => { movieFrame.src = url; }, 120);
       updatePlayerNote();
@@ -4069,8 +4155,8 @@ function attachLongPressToCarousel() {
 
       // Recordar el último servidor usado para este título (si lo hay)
       const rememberedServer = getProgress(item.id)?.server;
-      const SERVERS_VALIDOS = ["imdb", "cinesrc", "vidsrc", "sbs"];
-      currentServer = SERVERS_VALIDOS.includes(rememberedServer) ? rememberedServer : "sbs";
+      const SERVERS_VALIDOS = ["cinesrc", "vidlink"]; // , "multiembed", "vidsrc", "autoembed" (DESACTIVADOS)
+      currentServer = SERVERS_VALIDOS.includes(rememberedServer) ? rememberedServer : "cinesrc";
       document.querySelectorAll(".server-btn").forEach(b => {
         b.classList.toggle("active", b.dataset.server === currentServer);
       });
@@ -4153,12 +4239,6 @@ function attachLongPressToCarousel() {
 
         if (currentType === "movie") {
           currentImdbId = detail.imdb_id || null;
-          if (!currentImdbId && (currentServer === "imdb" || currentServer === "vidsrc")) {
-            currentServer = "cinesrc";
-            document.querySelectorAll(".server-btn").forEach(b => {
-              b.classList.toggle("active", b.dataset.server === "cinesrc");
-            });
-          }
           loadCurrentPlayer();
           // Continuar Viendo se guarda sólo cuando el usuario
           // supera 60 s de reproducción (via postMessage del iframe)
@@ -4167,12 +4247,6 @@ function attachLongPressToCarousel() {
           const extRes = await fetch(`${API_BASE}/tv/${item.id}/external_ids?api_key=${API_KEY}`);
           const extData = await extRes.json();
           currentImdbId = extData.imdb_id || null;
-          if (!currentImdbId && (currentServer === "imdb" || currentServer === "vidsrc")) {
-            currentServer = "cinesrc";
-            document.querySelectorAll(".server-btn").forEach(b => {
-              b.classList.toggle("active", b.dataset.server === "cinesrc");
-            });
-          }
           buildTVSelectors(currentSeasons);
           tvSelectors.classList.add("visible");
 
@@ -6112,12 +6186,45 @@ switchProfileBtn?.addEventListener("click", (e) => {
       let activeTab = 'inicio';
       let _inicioScrollY = 0;
 
+      // ── Historial: el botón "atrás" del celular vuelve a Inicio ──────
+      // Inicio → otra pestaña: se agrega 1 entrada al historial.
+      // Entre pestañas: se reemplaza esa entrada (un solo "atrás" vuelve a Inicio).
+      let _skipPop = 0;        // popstates provocados por nosotros mismos
+      let _fromPop = false;    // cambio de pestaña originado por "atrás"
+      function syncHistory(prev, key) {
+        if (!isMobile() || _fromPop) return;
+        try {
+          if (key !== 'inicio') {
+            if (prev === 'inicio' || !(history.state && history.state.mzxTab)) {
+              history.pushState({ mzxTab: key }, '');
+            } else {
+              history.replaceState({ mzxTab: key }, '');
+            }
+          } else if (history.state && history.state.mzxTab) {
+            _skipPop++;
+            history.back();
+          }
+        } catch (e) {}
+      }
+
+      window.addEventListener('popstate', (e) => {
+        if (_skipPop > 0) { _skipPop--; return; }
+        if (!isMobile() || activeTab === 'inicio') return;
+        const landedTab = e.state && e.state.mzxTab;
+        // Si seguimos sobre una entrada de pestaña, "atrás" cerró algo (modal, buscador…): nada que hacer
+        if (landedTab) return;
+        _fromPop = true;
+        try { tabs.inicio && tabs.inicio.click(); } finally { _fromPop = false; }
+      });
+
       function setActive(key) {
         // Si salimos de "inicio" hacia otra pestaña, recordamos dónde estábamos
         if (activeTab === 'inicio' && key !== 'inicio') {
           _inicioScrollY = window.scrollY || document.documentElement.scrollTop || 0;
         }
+        const _prevTab = activeTab;
         activeTab = key;
+        if (_prevTab !== key) syncHistory(_prevTab, key);
         Object.entries(tabs).forEach(([k, t]) => t && t.classList.toggle('active', k === key));
         Object.entries(screens).forEach(([k, s]) => s && (s.style.display = k === key ? 'block' : 'none'));
         // liberar scroll del body si no estamos en una pantalla full
@@ -6212,6 +6319,78 @@ switchProfileBtn?.addEventListener("click", (e) => {
         document.body.style.overflow = 'hidden';
         if (typeof window._mzxOpenSocial === 'function') window._mzxOpenSocial();
       });
+
+      // ── SWIPE ENTRE PESTAÑAS ─────────────────────────────────────
+      // Desliza a la izquierda → pestaña siguiente; a la derecha → anterior.
+      // Orden: Inicio → Explorar → Mi Lista → Social
+      (function initTabSwipe() {
+        const ORDER = ['inicio', 'explorar', 'milista', 'social'];
+        const MIN_DX = 70;        // distancia horizontal mínima (px)
+        const MAX_TIME = 700;     // duración máxima del gesto (ms)
+        const EDGE = 24;          // ignorar gestos que empiezan en los bordes (gesto "atrás" del sistema)
+        let sx = 0, sy = 0, st = 0, tracking = false;
+
+        const visible = (id) => {
+          const el = document.getElementById(id);
+          return !!el && getComputedStyle(el).display !== 'none';
+        };
+
+        // ¿Hay algo por encima que no debe cambiar de pestaña?
+        function overlayOpen() {
+          if (document.getElementById('modal-backdrop')?.classList.contains('open')) return true;
+          return ['profile-screen', 'profile-edit-screen', 'avatar-picker-screen',
+                  'mbn-ajustes-screen', 'search-overlay'].some(visible);
+        }
+
+        // ¿El toque empezó en algo que ya usa el gesto horizontal?
+        function inHorizontalScroller(el) {
+          while (el && el !== document.body && el.nodeType === 1) {
+            if (/^(INPUT|TEXTAREA|SELECT|VIDEO|IFRAME)$/.test(el.tagName)) return true;
+            const cs = getComputedStyle(el);
+            if ((cs.overflowX === 'auto' || cs.overflowX === 'scroll') && el.scrollWidth > el.clientWidth + 2) return true;
+            el = el.parentElement;
+          }
+          return false;
+        }
+
+        document.addEventListener('touchstart', (e) => {
+          tracking = false;
+          if (!isMobile() || e.touches.length !== 1) return;
+          const t = e.touches[0];
+          if (t.clientX < EDGE || t.clientX > window.innerWidth - EDGE) return;
+          if (overlayOpen() || inHorizontalScroller(e.target)) return;
+          sx = t.clientX; sy = t.clientY; st = Date.now(); tracking = true;
+        }, { passive: true });
+
+        document.addEventListener('touchend', (e) => {
+          if (!tracking) return;
+          tracking = false;
+          const t = e.changedTouches[0];
+          const dx = t.clientX - sx, dy = t.clientY - sy;
+          if (Date.now() - st > MAX_TIME) return;
+          if (Math.abs(dx) < MIN_DX || Math.abs(dx) < Math.abs(dy) * 1.8) return;
+          if (overlayOpen()) return;
+
+          const next = ORDER.indexOf(activeTab) + (dx < 0 ? 1 : -1);
+          if (next < 0 || next >= ORDER.length) return;
+          const key = ORDER[next];
+          const btn = tabs[key];
+          if (!btn) return;
+          btn.click();
+
+          // Pequeña animación de entrada en la dirección del gesto
+          const scr = screens[key];
+          if (scr && scr.animate) {
+            scr.animate(
+              [{ transform: `translateX(${dx < 0 ? 40 : -40}px)`, opacity: 0 },
+               { transform: 'translateX(0)', opacity: 1 }],
+              { duration: 260, easing: 'cubic-bezier(0.32,0.72,0,1)' }
+            );
+          }
+        }, { passive: true });
+
+        document.addEventListener('touchcancel', () => { tracking = false; }, { passive: true });
+      })();
 
       function renderMiListaScreen() {
         const favs    = typeof getFavs === 'function' ? getFavs() : [];
@@ -7355,6 +7534,145 @@ switchProfileBtn?.addEventListener("click", (e) => {
       // Hook sobre el botón de favorito del modal
       document.getElementById('modal-backdrop')?.addEventListener('click', _patchFavUpdate);
 
+    })();
+
+    // ─── MODAL: deslizar hacia abajo para cerrar ────────────────
+    (function initModalSwipeDown() {
+      const backdropEl = document.getElementById('modal-backdrop');
+      const modalEl    = document.getElementById('modal');
+      if (!backdropEl || !modalEl) return;
+
+      const CLOSE_DIST = 120;      // px arrastrados para cerrar
+      const CLOSE_VEL  = 0.6;      // px/ms (un "flick" rápido también cierra)
+      let sx = 0, sy = 0, lastY = 0, lastT = 0, vel = 0;
+      let candidate = false, dragging = false;
+
+      function clearInline() {
+        modalEl.style.transition = '';
+        modalEl.style.transform = '';
+        backdropEl.style.transition = '';
+        backdropEl.style.background = '';
+      }
+
+      modalEl.addEventListener('touchstart', (e) => {
+        candidate = dragging = false;
+        if (e.touches.length !== 1) return;
+        if (!backdropEl.classList.contains('open')) return;
+        if (modalEl.classList.contains('forced-fullscreen')) return;
+        if (modalEl.scrollTop > 0) return;                          // solo desde arriba del todo
+        if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+        const t = e.touches[0];
+        sx = t.clientX; sy = lastY = t.clientY; lastT = Date.now(); vel = 0;
+        candidate = true;
+      }, { passive: true });
+
+      modalEl.addEventListener('touchmove', (e) => {
+        if (!candidate) return;
+        const t = e.touches[0];
+        const dy = t.clientY - sy, dx = t.clientX - sx;
+        if (!dragging) {
+          // Decidir la intención del gesto
+          if (dy < -8 || Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy)) { candidate = false; return; }
+          if (dy <= 8 || Math.abs(dy) < Math.abs(dx) * 1.2) return;
+          if (modalEl.scrollTop > 0) { candidate = false; return; }
+          dragging = true;
+          modalEl.style.transition = 'none';
+          backdropEl.style.transition = 'none';
+        }
+        if (e.cancelable) e.preventDefault();       // evita pull-to-refresh / rebote
+        const d = Math.max(0, dy);
+        const now = Date.now();
+        vel = (t.clientY - lastY) / Math.max(1, now - lastT);
+        lastY = t.clientY; lastT = now;
+        modalEl.style.transform = `translateY(${d}px)`;
+        backdropEl.style.background = `rgba(0,0,0,${(0.75 * Math.max(0, 1 - d / (window.innerHeight * 0.6))).toFixed(3)})`;
+      }, { passive: false });
+
+      function endDrag(cancelled) {
+        if (!dragging) { candidate = false; return; }
+        dragging = false; candidate = false;
+        const dist = lastY - sy;
+        const close = !cancelled && (dist > CLOSE_DIST || vel > CLOSE_VEL);
+        modalEl.style.transition = 'transform 0.28s cubic-bezier(0.32,0.72,0,1)';
+        backdropEl.style.transition = 'background 0.28s';
+        if (close) {
+          modalEl.style.transform = 'translateY(100%)';
+          backdropEl.style.background = 'rgba(0,0,0,0)';
+          setTimeout(() => {
+            if (typeof closeModal === 'function') closeModal();
+            requestAnimationFrame(clearInline);     // el estado "cerrado" del CSS coincide: sin salto
+          }, 270);
+        } else {
+          modalEl.style.transform = 'translateY(0)';
+          backdropEl.style.background = '';
+          setTimeout(clearInline, 300);
+        }
+      }
+      modalEl.addEventListener('touchend',    () => endDrag(false), { passive: true });
+      modalEl.addEventListener('touchcancel', () => endDrag(true),  { passive: true });
+    })();
+
+    // ─── DOBLE TOQUE EN UN PÓSTER → agregar / quitar de Mi Lista ──
+    // Cualquier tarjeta que llame a openModal(item) queda cubierta. En pantallas
+    // táctiles el primer toque espera un instante por si llega el segundo.
+    (function initDoubleTapFav() {
+      if (typeof window.openModal !== 'function') return;
+      const origOpen  = window.openModal;
+      const WAIT_MS   = 260;
+      const isTouchUI = () => window.matchMedia('(pointer: coarse)').matches || window.innerWidth <= 768;
+      let lastClick = { x: 0, y: 0, t: 0, target: null };
+      let pending = null;
+
+      // Captura (antes que el handler de la tarjeta) dónde y cuándo fue el toque
+      document.addEventListener('click', (e) => {
+        lastClick = { x: e.clientX, y: e.clientY, t: Date.now(), target: e.target };
+      }, true);
+
+      const keyOf = (it) => `${it._type || ''}:${it.id}`;
+
+      function showHeart(x, y, added) {
+        const el = document.createElement('div');
+        el.className = 'mz-dt-heart';
+        el.style.left = x + 'px';
+        el.style.top  = y + 'px';
+        const path = 'M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z';
+        el.innerHTML = added
+          ? `<svg viewBox="0 0 24 24" fill="#00ff66" stroke="#00ff66" stroke-width="1.5" stroke-linejoin="round"><path d="${path}"/></svg><span>Añadido a Mi lista</span>`
+          : `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"><path d="${path}"/></svg><span>Quitado de Mi lista</span>`;
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 1000);
+      }
+
+      async function toggleFromDoubleTap(item, x, y) {
+        try {
+          const was = typeof isFav === 'function' ? isFav(item.id) : false;
+          await toggleFav(item);
+          showHeart(x, y, !was);
+          if (!was && navigator.vibrate) navigator.vibrate(15);
+          const ml = document.getElementById('mbn-milista-screen');
+          if (ml && ml.style.display === 'block' && typeof window.renderMiListaScreen === 'function') window.renderMiListaScreen();
+        } catch (err) { console.warn('[Muzaflix] doble toque:', err); }
+      }
+
+      window.openModal = function (item) {
+        const fromCardTap = Date.now() - lastClick.t < 60 &&
+                            !(lastClick.target && lastClick.target.closest && lastClick.target.closest('button, a, input, textarea'));
+        if (!isTouchUI() || !fromCardTap || !item || item.id == null) {
+          return origOpen.apply(this, arguments);
+        }
+        // Segundo toque sobre el mismo póster → favorito
+        if (pending && keyOf(pending.item) === keyOf(item)) {
+          clearTimeout(pending.timer);
+          pending = null;
+          toggleFromDoubleTap(item, lastClick.x, lastClick.y);
+          return;
+        }
+        // Otro póster mientras había uno en espera: abrir el anterior ya mismo
+        if (pending) { clearTimeout(pending.timer); const prev = pending.item; pending = null; origOpen.call(null, prev); }
+        const entry = { item };
+        entry.timer = setTimeout(() => { pending = null; origOpen.call(null, item); }, WAIT_MS);
+        pending = entry;
+      };
     })();
 
     // ⛶ Fullscreen Multiplataforma (Android/iOS/Win/Mac)
