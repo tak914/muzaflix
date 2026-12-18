@@ -7,7 +7,7 @@
   <meta name="description" content="Muzaflix: mirá películas y series online, gratis y en español latino. Buscá tu contenido favorito y seguí viendo donde lo dejaste.">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="61 sin título_20260516043555.png">
-  <meta name="theme-color" content="#050705">
+  <meta name="theme-color" content="#070505">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Muzaflix">
@@ -21,16 +21,17 @@
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     :root {
-      --bg:           #050705;
-      --surface:      #0d110d;
-      --border:       rgba(0,255,102,0.08);
-      --accent:       #00ff66;
-      --accent2:      #00b3ff;
+      --bg:           #070505;
+      --surface:      #110d0d;
+      --border:       rgba(var(--accent-rgb),0.08);
+      --accent:       #ff2d3d;           /* rojo navideño (verde original: #00ff66) */
+      --accent-rgb:   255,45,61;         /* mismo color en RGB, para los rgba() */
+      --accent2:      #ffb830;           /* dorado (antes celeste) */
       --gold:         #f5c518;
-      --text:         #e2eee2;
-      --muted:        #668872;
-      --glass-bg: rgba(12,16,14,0.58);
-      --glass-border: rgba(0,255,102,0.15);
+      --text:         #f0e4e4;
+      --muted:        #957272;
+      --glass-bg: rgba(16,12,12,0.58);
+      --glass-border: rgba(var(--accent-rgb),0.15);
       --card-w:       160px;
       --header-h:     calc(52px + env(safe-area-inset-top, 0px));
     }
@@ -67,7 +68,7 @@
       height: var(--header-h);
       background: transparent;
       /* --hs (0 → 1) la actualiza el JS según el scroll: la transición sigue al dedo, sin saltos */
-      border-bottom: 1px solid rgba(0,255,102, calc(var(--hs, 0) * 0.08));
+      border-bottom: 1px solid rgba(var(--accent-rgb), calc(var(--hs, 0) * 0.08));
       backdrop-filter: blur(calc(var(--hs, 0) * 14px));
       -webkit-backdrop-filter: blur(calc(var(--hs, 0) * 14px));
     }
@@ -76,15 +77,25 @@
     }
     /* Arriba de todo: degradado suave que deja ver el banner del hero detrás */
     header::before {
-      background: linear-gradient(180deg, rgba(5,7,5,0.82) 0%, rgba(5,7,5,0) 100%);
+      background: linear-gradient(180deg, rgba(7,5,5,0.82) 0%, rgba(7,5,5,0) 100%);
       opacity: calc(1 - var(--hs, 0));
     }
     /* Más abajo: barra sólida; aparece de a poco mientras se desplaza */
     header::after {
-      background: linear-gradient(180deg, rgba(5,7,5,0.97) 0%, rgba(5,7,5,0.90) 100%);
+      background: linear-gradient(180deg, rgba(7,5,5,0.97) 0%, rgba(7,5,5,0.90) 100%);
       opacity: var(--hs, 0);
     }
+
+    /* 🎄 Guirnalda de luces colgando de la barra superior */
+    .header-lights {
+      position: absolute; left: 0; right: 0; top: calc(100% - 4px); height: 22px; z-index: 2;
+      pointer-events: none;
+      background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='22' viewBox='0 0 96 22'%3E%3Cpath d='M0 3Q24 12 48 3T96 3' fill='none' stroke='%23555' stroke-width='1.4'/%3E%3Cg%3E%3Ccircle cx='12' cy='9' r='3.6' fill='%23ff2d3d'/%3E%3Ccircle cx='36' cy='11' r='3.6' fill='%23ffc83d'/%3E%3Ccircle cx='60' cy='9' r='3.6' fill='%2336d96b'/%3E%3Ccircle cx='84' cy='11' r='3.6' fill='%234db8ff'/%3E%3C/g%3E%3Cg stroke='%23555' stroke-width='1.2'%3E%3Cpath d='M12 5.5V4M36 7.5V6M60 5.5V4M84 7.5V6'/%3E%3C/g%3E%3C/svg%3E") repeat-x left top / 96px 22px;
+      animation: xmasTwinkle 1.8s ease-in-out infinite alternate;
+    }
+    @media (prefers-reduced-motion: reduce) { .header-lights { animation: none; } }
     .logo {
+      position: relative;
       font-family: 'Bebas Neue', sans-serif;
       font-size: 2.2rem; letter-spacing: 2px;
       background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 100%);
@@ -92,11 +103,19 @@
       user-select: none;
       margin-left: 45px; /* Espacio para el botón del menú en desktop */
     }
+    /* 🎅 Gorrito navideño (para sacarlo: borrar este bloque .logo::before) */
+    .logo::before {
+      content: ''; position: absolute; z-index: 1; pointer-events: none;
+      left: -8px; top: -9px; width: 32px; height: 27px;
+      background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 56'%3E%3Cpath d='M7 41C8 19 24 5 41 7c11 1 18 9 20 20-5-5-11-7-17-6C30 20 20 28 17 41Z' fill='%23e8202f'/%3E%3Cpath d='M17 41c3-13 13-21 27-20-12 3-19 11-21 20Z' fill='%23b3121f'/%3E%3Ccircle cx='58' cy='28' r='7' fill='%23fff'/%3E%3Crect x='2' y='37' width='46' height='14' rx='7' fill='%23fff'/%3E%3C/svg%3E") center/contain no-repeat;
+      transform: rotate(-12deg);
+      filter: drop-shadow(0 2px 3px rgba(0,0,0,0.45));
+    }
     @media (max-width: 768px) {
-      .logo { margin-left: 0; }
+      .logo { margin-left: 8px; }
     }
     #pwa-install-btn {
-      background: rgba(0,255,102,0.1); border: 1px solid var(--accent);
+      background: rgba(var(--accent-rgb),0.1); border: 1px solid var(--accent);
       color: var(--accent); padding: 6px 14px; border-radius: 6px;
       font-size: 0.8rem; font-weight: 500; cursor: pointer; display: none;
       margin-right: 15px; transition: background 0.2s;
@@ -106,11 +125,11 @@
     .search-wrap { position: relative; display: flex; align-items: center; flex: 0 1 340px; }
     .search-wrap svg { position: absolute; left: 14px; width: 16px; height: 16px; color: var(--muted); pointer-events: none; }
     #search {
-      width: 100%; background: rgba(0,255,102,0.03); border: 1px solid var(--border);
+      width: 100%; background: rgba(var(--accent-rgb),0.03); border: 1px solid var(--border);
       border-radius: 8px; padding: 9px 14px 9px 40px; color: var(--text);
       font-family: 'DM Sans', sans-serif; font-size: 0.875rem; outline: none;
     }
-    #search:focus { border-color: var(--accent); background: rgba(0,255,102,0.07); }
+    #search:focus { border-color: var(--accent); background: rgba(var(--accent-rgb),0.07); }
 
   /* ─── HERO PRIME VIDEO STYLE ───────────────────────── */
 
@@ -157,7 +176,7 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: center;
   overflow: hidden;
-  background: #060a06;
+  background: #0a0606;
   background-size: cover;
   background-position: center center;
   background-repeat: no-repeat;
@@ -168,7 +187,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse 70% 80% at 20% 50%, rgba(0,255,102,0.04) 0%, transparent 70%);
+  background: radial-gradient(ellipse 70% 80% at 20% 50%, rgba(var(--accent-rgb),0.04) 0%, transparent 70%);
   pointer-events: none;
   z-index: 1;
 }
@@ -300,10 +319,10 @@ top: -10px;
 .hero-btn.play {
   background: var(--accent);
   color: #000;
-  box-shadow: 0 8px 32px rgba(0,255,102,0.35);
+  box-shadow: 0 8px 32px rgba(var(--accent-rgb),0.35);
   display: flex; align-items: center; gap: 9px;
 }
-.hero-btn.play:hover { box-shadow: 0 14px 40px rgba(0,255,102,0.5); }
+.hero-btn.play:hover { box-shadow: 0 14px 40px rgba(var(--accent-rgb),0.5); }
 
 .hero-btn.info {
   background: rgba(255,255,255,0.07);
@@ -352,11 +371,11 @@ top: -10px;
 
   background: linear-gradient(
     to right,
-    rgba(5,7,5,0.98) 0%,
-    rgba(5,7,5,0.92) 18%,
-    rgba(5,7,5,0.75) 35%,
-    rgba(5,7,5,0.45) 52%,
-    rgba(5,7,5,0.15) 70%,
+    rgba(7,5,5,0.98) 0%,
+    rgba(7,5,5,0.92) 18%,
+    rgba(7,5,5,0.75) 35%,
+    rgba(7,5,5,0.45) 52%,
+    rgba(7,5,5,0.15) 70%,
     transparent 100%
   );
 
@@ -394,7 +413,7 @@ top: -10px;
 .hero-dot.active {
   background: var(--accent);
   transform: scale(1.3);
-  box-shadow: 0 0 8px rgba(0,255,102,0.6);
+  box-shadow: 0 0 8px rgba(var(--accent-rgb),0.6);
 }
 
 @media (max-width: 800px) {
@@ -423,7 +442,7 @@ top: -10px;
   }
   header::before {
     top: 100%; bottom: auto; height: 12px;
-    background: linear-gradient(180deg, rgba(5,7,5,0.55) 0%, rgba(5,7,5,0) 100%);
+    background: linear-gradient(180deg, rgba(7,5,5,0.55) 0%, rgba(7,5,5,0) 100%);
     opacity: calc(1 - var(--hs, 0)) !important;   /* solo se ve mientras está el hero; desaparece al hacer scroll */
   }
 @media (max-width: 800px) {
@@ -488,8 +507,8 @@ top: -10px;
     background: linear-gradient(
       to bottom,
       transparent 0%,
-      rgba(5,7,5,0.0) 45%,
-      rgba(5,7,5,0.72) 75%,
+      rgba(7,5,5,0.0) 45%,
+      rgba(7,5,5,0.72) 75%,
       var(--bg) 100%
     ) !important;
     z-index: 2 !important;
@@ -586,6 +605,44 @@ top: -10px;
     }
     .section-title .see-more-btn:hover { color: var(--accent); border-color: var(--accent); }
 
+
+    /* ─── 🎄 FILA ESPECIAL NAVIDAD (decoración) ──────────────────
+       Se aplica con la clase .section-xmas (ver loadDynamicRows). */
+    .section-xmas {
+      position: relative;
+      padding-top: 26px;
+      background:
+        radial-gradient(ellipse 60% 120px at 15% 0%, rgba(255,45,61,0.16), transparent 70%),
+        radial-gradient(ellipse 50% 100px at 85% 0%, rgba(255,184,48,0.08), transparent 70%);
+    }
+    /* Guirnalda de luces arriba */
+    .section-xmas::before {
+      content: ''; position: absolute; left: 0; right: 0; top: 0; height: 22px; z-index: 3;
+      pointer-events: none;
+      background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='22' viewBox='0 0 96 22'%3E%3Cpath d='M0 3Q24 12 48 3T96 3' fill='none' stroke='%23555' stroke-width='1.4'/%3E%3Cg%3E%3Ccircle cx='12' cy='9' r='3.6' fill='%23ff2d3d'/%3E%3Ccircle cx='36' cy='11' r='3.6' fill='%23ffc83d'/%3E%3Ccircle cx='60' cy='9' r='3.6' fill='%2336d96b'/%3E%3Ccircle cx='84' cy='11' r='3.6' fill='%234db8ff'/%3E%3C/g%3E%3Cg stroke='%23555' stroke-width='1.2'%3E%3Cpath d='M12 5.5V4M36 7.5V6M60 5.5V4M84 7.5V6'/%3E%3C/g%3E%3C/svg%3E") repeat-x left top / 96px 22px;
+      animation: xmasTwinkle 1.8s ease-in-out infinite alternate;
+    }
+    /* Nieve cayendo suave sobre la fila */
+    .section-xmas::after {
+      content: ''; position: absolute; inset: 22px 0 48px 0; z-index: 3; pointer-events: none;
+      background-image: radial-gradient(2px 2px at 20px 30px,#fff,transparent),radial-gradient(1.5px 1.5px at 90px 80px,#fff,transparent),radial-gradient(2.5px 2.5px at 160px 20px,#fff,transparent),radial-gradient(1.5px 1.5px at 60px 140px,#fff,transparent),radial-gradient(2px 2px at 200px 110px,#fff,transparent);
+      background-size: 220px 160px;
+      opacity: 0.55;
+      animation: xmasSnow 9s linear infinite;
+    }
+    .section-xmas .section-title {
+      color: #fff;
+      text-shadow: 0 0 14px rgba(255,45,61,0.55);
+    }
+    .section-xmas .section-title::before { content: '❄'; color: #bfe6ff; font-size: 1.05rem; order: 2; }
+    .section-xmas .section-title::after {
+      background: linear-gradient(90deg, #ff2d3d, #ffb830 45%, transparent);
+      height: 2px; border-radius: 2px;
+    }
+    @keyframes xmasTwinkle { from { opacity: 1; filter: brightness(1.15); } to { opacity: 0.6; filter: brightness(0.8); } }
+    @keyframes xmasSnow { from { background-position: 0 0; } to { background-position: 40px 160px; } }
+    @media (prefers-reduced-motion: reduce) { .section-xmas::before, .section-xmas::after { animation: none; } }
+
     /* ─── CARRUSEL ───────────────────────────────── */
     .carousel {
       display: flex; gap: 14px; overflow-x: auto; overflow-y: visible;
@@ -594,8 +651,8 @@ top: -10px;
     }
     .carousel::-webkit-scrollbar { height: 4px; }
 .carousel::-webkit-scrollbar-track { background: rgba(255,255,255,0.04); border-radius: 3px; }
-.carousel::-webkit-scrollbar-thumb { background: rgba(0,255,102,0.28); border-radius: 3px; }
-.carousel { scrollbar-color: rgba(0,255,102,0.28) rgba(255,255,255,0.04); scrollbar-width: thin; }
+.carousel::-webkit-scrollbar-thumb { background: rgba(var(--accent-rgb),0.28); border-radius: 3px; }
+.carousel { scrollbar-color: rgba(var(--accent-rgb),0.28) rgba(255,255,255,0.04); scrollbar-width: thin; }
     /* ─── CARD ───────────────────────────────────── */
     .card {
       flex: 0 0 var(--card-w); width: var(--card-w);
@@ -617,7 +674,7 @@ box-shadow:
 
     /* ─── EASTER EGG: tarjeta de fin de página ─────────────── */
     #easter-egg-card:hover {
-      background: rgba(0,255,102,0.08);
+      background: rgba(var(--accent-rgb),0.08);
       border-color: var(--accent);
     }
     #easter-egg-card:hover #easter-egg-label { color: var(--accent); }
@@ -636,7 +693,7 @@ box-shadow:
     }
     .play-btn {
       position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
-      width: 44px; height: 44px; background: rgba(0,255,102,0.9); border-radius: 50%;
+      width: 44px; height: 44px; background: rgba(var(--accent-rgb),0.9); border-radius: 50%;
       display: flex; align-items: center; justify-content: center;
       opacity: 0; transition: opacity 0.25s;
     }
@@ -651,7 +708,7 @@ box-shadow:
     }
     .skeleton::after {
       content: ''; position: absolute; inset: 0;
-      background: linear-gradient(90deg, transparent, rgba(0,255,102,0.04), transparent);
+      background: linear-gradient(90deg, transparent, rgba(var(--accent-rgb),0.04), transparent);
       animation: shimmer 1.5s infinite;
     }
     @keyframes shimmer { from { transform:translateX(-100%); } to { transform:translateX(100%); } }
@@ -665,7 +722,7 @@ box-shadow:
     .mzx-account-skeleton.square { border-radius: 8px; }
     .mzx-account-skeleton::after {
       content: ''; position: absolute; inset: 0;
-      background: linear-gradient(90deg, transparent, rgba(0,255,102,0.08), transparent);
+      background: linear-gradient(90deg, transparent, rgba(var(--accent-rgb),0.08), transparent);
       animation: shimmer 1.5s infinite;
     }
     .providers-tabs {
@@ -675,7 +732,7 @@ box-shadow:
       scroll-snap-type: x proximity;
     }
     .providers-tabs::-webkit-scrollbar { height: 3px; }
-    .providers-tabs::-webkit-scrollbar-thumb { background: rgba(0,255,102,0.2); }
+    .providers-tabs::-webkit-scrollbar-thumb { background: rgba(var(--accent-rgb),0.2); }
 
     .provider {
       flex: 0 0 auto; scroll-snap-align: start;
@@ -694,8 +751,8 @@ box-shadow:
     .provider:active { transform: translateY(0) scale(0.97); }
     .provider.active {
       border-color: var(--accent);
-      background: rgba(0,255,102,0.08);
-      box-shadow: 0 0 0 1px var(--accent), 0 10px 30px rgba(0,255,102,0.18);
+      background: rgba(var(--accent-rgb),0.08);
+      box-shadow: 0 0 0 1px var(--accent), 0 10px 30px rgba(var(--accent-rgb),0.18);
       transform: translateY(-2px) scale(1.06);
     }
     .provider-logo {
@@ -813,7 +870,7 @@ box-shadow:
       z-index: 12; font-size: 1rem;
       transition: background 0.2s;
     }
-    #fullscreen-btn:hover { background: rgba(0,255,102,0.55); }
+    #fullscreen-btn:hover { background: rgba(var(--accent-rgb),0.55); }
 
     /* ── Info section ── */
     .modal-info {
@@ -904,7 +961,7 @@ box-shadow:
       display: flex;
       align-items: center;
       gap: 6px;
-      background: rgba(0,255,102,0.04);
+      background: rgba(var(--accent-rgb),0.04);
       border: 1px solid var(--border);
       color: var(--muted);
       padding: 7px 14px;
@@ -917,7 +974,7 @@ box-shadow:
     }
     .server-btn:hover { border-color: var(--accent); color: var(--text); }
     .server-btn.active {
-      background: rgba(0,255,102,0.12);
+      background: rgba(var(--accent-rgb),0.12);
       border-color: var(--accent);
       color: var(--accent);
     }
@@ -1210,7 +1267,7 @@ box-shadow:
     .tv-select-wrap { display:flex; flex-direction:column; gap:5px; }
     .tv-select-wrap label { font-size:0.72rem; color:var(--muted); letter-spacing:1px; text-transform:uppercase; }
     .tv-select {
-      background: rgba(0,255,102,0.05); border: 1px solid var(--glass-border);
+      background: rgba(var(--accent-rgb),0.05); border: 1px solid var(--glass-border);
       color: var(--text); border-radius:7px; padding: 8px 14px;
       font-family: 'DM Sans', sans-serif; font-size:0.85rem; outline:none; cursor:pointer;
       appearance: none; min-width: 120px;
@@ -1322,7 +1379,7 @@ box-shadow:
   display: none;
   align-items: center;
   gap: 6px;
-  background: rgba(10,14,10,0.88);
+  background: rgba(14,10,10,0.88);
   border: 1.5px solid var(--accent);
   color: var(--accent);
   padding: 10px 18px;
@@ -1386,7 +1443,7 @@ box-shadow:
 #profile-screen {
   position: fixed;
   inset: 0;
-  background: #060a06;
+  background: #0a0606;
   z-index: 99999;
   display: flex;
   flex-direction: column;
@@ -1434,7 +1491,7 @@ html.mzx-no-scroll body {
 .profile-card:hover { transform: scale(1.1); }
 .profile-card:hover .profile-avatar-img {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(0,255,102,0.25);
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb),0.25);
 }
 .profile-avatar-img {
   width: 110px;
@@ -1472,7 +1529,7 @@ html.mzx-no-scroll body {
 .profile-card-add:hover .profile-avatar-add {
   border-color: var(--accent);
   color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(0,255,102,0.18);
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb),0.18);
 }
 .profile-card-add .profile-name { color: #888; }
 
@@ -1494,7 +1551,7 @@ html.mzx-no-scroll body {
 #profile-edit-screen {
   position: fixed;
   inset: 0;
-  background: #060a06;
+  background: #0a0606;
   z-index: 99999;
   display: none;
   flex-direction: column;
@@ -1623,7 +1680,7 @@ html.mzx-no-scroll body {
 #avatar-picker-screen {
   position: fixed;
   inset: 0;
-  background: #060a06;
+  background: #0a0606;
   z-index: 100000;
   display: none;
   flex-direction: column;
@@ -1687,7 +1744,7 @@ html.mzx-no-scroll body {
   display: block;
 }
 .avatar-option:hover { transform: scale(1.1); border-color: rgba(255,255,255,0.5); }
-.avatar-option.selected { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(0,255,102,0.35); }
+.avatar-option.selected { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(var(--accent-rgb),0.35); }
 
 .avatar-picker-footer {
   width: 100%;
@@ -1753,7 +1810,7 @@ html.mzx-no-scroll body {
       transition: background 0.2s, color 0.2s, border-color 0.2s;
       scroll-snap-align: start;
     }
-    .card-more:hover { background: rgba(0,255,102,0.08); color: var(--accent); border-color: var(--accent); }
+    .card-more:hover { background: rgba(var(--accent-rgb),0.08); color: var(--accent); border-color: var(--accent); }
     .card-more svg { width: 22px; height: 22px; }
     .card-more span { font-size: 0.8rem; font-weight: 600; letter-spacing: 0.5px; }
 
@@ -1851,7 +1908,7 @@ border-right: 1px solid rgba(255,255,255,0.06);
     .mz-dt-heart svg { width: 84px; height: 84px; filter: drop-shadow(0 4px 18px rgba(0,0,0,0.55)); }
     .mz-dt-heart span {
       font-family: 'DM Sans', sans-serif; font-size: 0.78rem; font-weight: 500; color: #fff;
-      background: rgba(10,12,10,0.82); border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(12,10,10,0.82); border: 1px solid rgba(255,255,255,0.12);
       padding: 5px 12px; border-radius: 999px; white-space: nowrap;
     }
     @keyframes mzDtHeart {
@@ -1884,13 +1941,13 @@ border-right: 1px solid rgba(255,255,255,0.06);
     .social-bubble-row { display:flex; gap:11px; align-items:flex-start; padding:12px 14px; transition:background 0.15s; }
     .social-bubble-row:active { background:rgba(255,255,255,0.02); }
     .social-bubble-row + .social-bubble-row { border-top:1px solid rgba(255,255,255,0.04); }
-    .social-bubble-avatar { width:36px; height:36px; border-radius:50%; object-fit:cover; flex-shrink:0; border:2px solid rgba(0,255,102,0.3); margin-top:3px; box-shadow:0 0 0 3px rgba(0,255,102,0.06); }
-    .social-bubble-content { background:linear-gradient(155deg, rgba(255,255,255,0.045) 0%, rgba(0,255,102,0.018) 100%); border:1px solid rgba(255,255,255,0.08); border-top:1px solid rgba(255,255,255,0.12); border-radius:16px; border-top-left-radius:3px; padding:11px 13px 10px; flex:1; min-width:0; position:relative; overflow:hidden; box-shadow:0 4px 16px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.05); }
+    .social-bubble-avatar { width:36px; height:36px; border-radius:50%; object-fit:cover; flex-shrink:0; border:2px solid rgba(var(--accent-rgb),0.3); margin-top:3px; box-shadow:0 0 0 3px rgba(var(--accent-rgb),0.06); }
+    .social-bubble-content { background:linear-gradient(155deg, rgba(255,255,255,0.045) 0%, rgba(var(--accent-rgb),0.018) 100%); border:1px solid rgba(255,255,255,0.08); border-top:1px solid rgba(255,255,255,0.12); border-radius:16px; border-top-left-radius:3px; padding:11px 13px 10px; flex:1; min-width:0; position:relative; overflow:hidden; box-shadow:0 4px 16px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.05); }
     .social-bubble-name { font-family:'DM Sans',sans-serif; font-weight:700; font-size:0.74rem; color:var(--accent); margin-bottom:7px; letter-spacing:0.3px; text-transform:uppercase; }
     .social-bubble-time { font-family:'DM Sans',sans-serif; font-size:0.63rem; color:var(--muted); margin-top:7px; opacity:0.65; }
     .social-bubble-inner { display:flex; gap:11px; align-items:flex-start; }
     .social-bubble-poster-wrap { flex-shrink:0; cursor:pointer; border-radius:9px; overflow:hidden; border:1px solid rgba(255,255,255,0.1); width:66px; height:99px; background:#080d08; transition:transform 0.2s, box-shadow 0.2s; }
-    .social-bubble-poster-wrap:hover { transform:scale(1.05); box-shadow:0 10px 28px rgba(0,0,0,0.8), 0 0 0 1px rgba(0,255,102,0.2); }
+    .social-bubble-poster-wrap:hover { transform:scale(1.05); box-shadow:0 10px 28px rgba(0,0,0,0.8), 0 0 0 1px rgba(var(--accent-rgb),0.2); }
     .social-bubble-poster { width:66px; height:99px; object-fit:cover; display:block; }
     .social-bubble-text-col { flex:1; min-width:0; }
     .social-bubble-text { font-family:'DM Sans',sans-serif; font-size:0.84rem; color:rgba(226,238,226,0.85); line-height:1.55; }
@@ -1916,24 +1973,24 @@ border-right: 1px solid rgba(255,255,255,0.06);
     @keyframes socShimmer { from { transform:translateX(-100%); } to { transform:translateX(100%); } }
     .soc-skeleton-row { display:flex; gap:11px; align-items:flex-start; padding:12px 14px; }
     .soc-skeleton-avatar { width:36px; height:36px; border-radius:50%; background:rgba(255,255,255,0.05); flex-shrink:0; overflow:hidden; position:relative; }
-    .soc-skeleton-avatar::after { content:""; position:absolute; inset:0; background:linear-gradient(90deg,transparent,rgba(0,255,102,0.05),transparent); animation:socShimmer 1.5s infinite; }
+    .soc-skeleton-avatar::after { content:""; position:absolute; inset:0; background:linear-gradient(90deg,transparent,rgba(var(--accent-rgb),0.05),transparent); animation:socShimmer 1.5s infinite; }
     .soc-skeleton-body { flex:1; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.06); border-radius:16px; padding:12px 14px; display:flex; flex-direction:column; gap:9px; overflow:hidden; position:relative; }
     .soc-skeleton-line { height:9px; border-radius:6px; background:rgba(255,255,255,0.06); position:relative; overflow:hidden; }
-    .soc-skeleton-line::after { content:""; position:absolute; inset:0; background:linear-gradient(90deg,transparent,rgba(0,255,102,0.05),transparent); animation:socShimmer 1.5s infinite; }
+    .soc-skeleton-line::after { content:""; position:absolute; inset:0; background:linear-gradient(90deg,transparent,rgba(var(--accent-rgb),0.05),transparent); animation:socShimmer 1.5s infinite; }
     .soc-skeleton-line.short { width:42%; }
-    .soc-skeleton-line.name { width:30%; height:8px; background:rgba(0,255,102,0.08); }
+    .soc-skeleton-line.name { width:30%; height:8px; background:rgba(var(--accent-rgb),0.08); }
 
     .soc-friend-skeleton-row { display:flex; align-items:center; gap:13px; padding:12px 16px; border-bottom:1px solid rgba(255,255,255,0.04); }
     .soc-friend-skeleton-avatar { width:46px; height:46px; min-width:46px; border-radius:50%; background:rgba(255,255,255,0.05); flex-shrink:0; overflow:hidden; position:relative; }
-    .soc-friend-skeleton-avatar::after { content:""; position:absolute; inset:0; background:linear-gradient(90deg,transparent,rgba(0,255,102,0.05),transparent); animation:socShimmer 1.5s infinite; }
+    .soc-friend-skeleton-avatar::after { content:""; position:absolute; inset:0; background:linear-gradient(90deg,transparent,rgba(var(--accent-rgb),0.05),transparent); animation:socShimmer 1.5s infinite; }
     .soc-friend-skeleton-info { flex:1; min-width:0; display:flex; flex-direction:column; gap:7px; }
     .soc-friend-skeleton-line { height:9px; border-radius:6px; background:rgba(255,255,255,0.06); position:relative; overflow:hidden; }
-    .soc-friend-skeleton-line::after { content:""; position:absolute; inset:0; background:linear-gradient(90deg,transparent,rgba(0,255,102,0.05),transparent); animation:socShimmer 1.5s infinite; }
-    .soc-friend-skeleton-line.name { width:38%; height:10px; background:rgba(0,255,102,0.08); }
+    .soc-friend-skeleton-line::after { content:""; position:absolute; inset:0; background:linear-gradient(90deg,transparent,rgba(var(--accent-rgb),0.05),transparent); animation:socShimmer 1.5s infinite; }
+    .soc-friend-skeleton-line.name { width:38%; height:10px; background:rgba(var(--accent-rgb),0.08); }
     .soc-friend-skeleton-line.stats { width:58%; }
 
     /* ── Panel preferencias ── */
-    #soc-prefs-panel { position:fixed; left:0; right:0; background:rgba(8,13,8,0.97); backdrop-filter:blur(16px); border-bottom:1px solid rgba(0,255,102,0.1); z-index:5; padding:20px 20px 22px; transform:translateY(-100%); transition:transform 0.3s cubic-bezier(0.4,0,0.2,1); pointer-events:none; top:0; box-shadow:0 8px 32px rgba(0,0,0,0.6); }
+    #soc-prefs-panel { position:fixed; left:0; right:0; background:rgba(13,8,8,0.97); backdrop-filter:blur(16px); border-bottom:1px solid rgba(var(--accent-rgb),0.1); z-index:5; padding:20px 20px 22px; transform:translateY(-100%); transition:transform 0.3s cubic-bezier(0.4,0,0.2,1); pointer-events:none; top:0; box-shadow:0 8px 32px rgba(0,0,0,0.6); }
     #soc-prefs-panel.open { transform:translateY(0); pointer-events:auto; }
     .soc-prefs-title { font-family:'DM Sans',sans-serif; font-size:0.68rem; font-weight:700; letter-spacing:1.8px; text-transform:uppercase; color:var(--muted); margin-bottom:14px; }
     .soc-prefs-row { display:flex; align-items:center; justify-content:space-between; padding:11px 0; border-bottom:1px solid rgba(255,255,255,0.05); }
@@ -1952,8 +2009,8 @@ border-right: 1px solid rgba(255,255,255,0.06);
 
     /* ── Misc ── */
     .social-empty-state { text-align:center; padding:60px 24px; color:var(--muted); font-family:'DM Sans',sans-serif; }
-    .social-code-pill { display:inline-flex; align-items:center; gap:8px; background:rgba(0,255,102,0.07); border:1px solid rgba(0,255,102,0.4); color:var(--accent); font-family:'DM Sans',sans-serif; font-weight:700; letter-spacing:2px; padding:10px 18px; border-radius:12px; font-size:1rem; cursor:pointer; box-shadow:0 0 20px rgba(0,255,102,0.08); transition:box-shadow 0.2s, background 0.2s; }
-    .social-code-pill:hover { background:rgba(0,255,102,0.11); box-shadow:0 0 28px rgba(0,255,102,0.15); }
+    .social-code-pill { display:inline-flex; align-items:center; gap:8px; background:rgba(var(--accent-rgb),0.07); border:1px solid rgba(var(--accent-rgb),0.4); color:var(--accent); font-family:'DM Sans',sans-serif; font-weight:700; letter-spacing:2px; padding:10px 18px; border-radius:12px; font-size:1rem; cursor:pointer; box-shadow:0 0 20px rgba(var(--accent-rgb),0.08); transition:box-shadow 0.2s, background 0.2s; }
+    .social-code-pill:hover { background:rgba(var(--accent-rgb),0.11); box-shadow:0 0 28px rgba(var(--accent-rgb),0.15); }
     .social-friend-card { display:flex; align-items:center; gap:13px; padding:12px 16px; border-bottom:1px solid rgba(255,255,255,0.04); transition:background 0.15s; }
     .social-friend-card:active { background:rgba(255,255,255,0.02); }
     .social-friend-avatar { width:46px; height:46px; min-width:46px; border-radius:50%; object-fit:cover; flex-shrink:0; background:rgba(255,255,255,0.05); }
@@ -2146,7 +2203,7 @@ border-right: 1px solid rgba(255,255,255,0.06);
       -webkit-tap-highlight-color: transparent;
     }
     .explorar-chip.active {
-      background: rgba(0,255,102,0.12);
+      background: rgba(var(--accent-rgb),0.12);
       border-color: var(--accent);
       color: var(--accent);
     }
@@ -2175,7 +2232,7 @@ border-right: 1px solid rgba(255,255,255,0.06);
       -webkit-tap-highlight-color: transparent;
     }
     .explorar-provider-all.active {
-      background: rgba(0,255,102,0.12);
+      background: rgba(var(--accent-rgb),0.12);
       border-color: var(--accent);
       color: var(--accent);
     }
@@ -2324,11 +2381,11 @@ border-right: 1px solid rgba(255,255,255,0.06);
 /* ─── SEARCH OVERLAY RESPONSIVE ─────────────────────── */
 #search-overlay-input:focus {
   border-color: var(--accent) !important;
-  background: rgba(0,255,102,0.07) !important;
+  background: rgba(var(--accent-rgb),0.07) !important;
 }
 #search-open-btn:hover {
-  background: rgba(0,255,102,0.12) !important;
-  border-color: rgba(0,255,102,0.3) !important;
+  background: rgba(var(--accent-rgb),0.12) !important;
+  border-color: rgba(var(--accent-rgb),0.3) !important;
   color: var(--accent) !important;
 }
 @media (min-width: 600px) {
@@ -2418,7 +2475,7 @@ border-right: 1px solid rgba(255,255,255,0.06);
   <!-- ─── PANTALLA EXPLORAR (mobile) ───────────────────────────── -->
   <div id="mbn-explorar-screen" style="display:none;position:fixed;inset:0;z-index:400;background:var(--bg);overflow-y:auto;padding-bottom:72px;">
     <!-- Header fijo -->
-    <div style="position:sticky;top:0;z-index:10;background:rgba(5,7,5,0.96);backdrop-filter:blur(12px);padding:14px 16px 10px;border-bottom:1px solid var(--border);">
+    <div style="position:sticky;top:0;z-index:10;background:rgba(7,5,5,0.96);backdrop-filter:blur(12px);padding:14px 16px 10px;border-bottom:1px solid var(--border);">
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;">
         <button id="mbn-explorar-back-desktop" aria-label="Volver" style="display:none;background:none;border:none;color:#fff;cursor:pointer;font-size:1.4rem;line-height:1;padding:0 4px 0 0;flex-shrink:0;">←</button>
         <div style="font-family:'Bebas Neue',sans-serif;font-size:1.5rem;letter-spacing:3px;color:#fff;">Explorar</div>
@@ -2471,6 +2528,7 @@ border-right: 1px solid rgba(255,255,255,0.06);
       <!-- Chips de categoría -->
       <div id="explorar-chips" style="display:flex;gap:8px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none;-webkit-overflow-scrolling:touch;">
         <button class="explorar-chip active" data-genre-id="" data-genre-name="Todo">Todo</button>
+        <button class="explorar-chip" data-genre-id="kw:207317" data-genre-name="Navidad">🎄 Navidad</button>
         <button class="explorar-chip" data-genre-id="28" data-genre-name="Acción">Acción</button>
         <button class="explorar-chip" data-genre-id="35" data-genre-name="Comedia">Comedia</button>
         <button class="explorar-chip" data-genre-id="27" data-genre-name="Terror">Terror</button>
@@ -2488,13 +2546,13 @@ border-right: 1px solid rgba(255,255,255,0.06);
     <div id="explorar-label" style="font-family:'Bebas Neue',sans-serif;font-size:1rem;letter-spacing:2px;color:var(--muted);padding:14px 16px 6px;"></div>
     <div id="explorar-grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:0 16px 16px;"></div>
     <div style="text-align:center;padding:10px 0 20px;">
-      <button id="explorar-load-more" style="display:none;background:rgba(0,255,102,0.08);border:1px solid var(--accent);color:var(--accent);padding:10px 28px;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:0.85rem;cursor:pointer;">Cargar más</button>
+      <button id="explorar-load-more" style="display:none;background:rgba(var(--accent-rgb),0.08);border:1px solid var(--accent);color:var(--accent);padding:10px 28px;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:0.85rem;cursor:pointer;">Cargar más</button>
     </div>
   </div>
 
   <!-- ─── PANTALLA MI LISTA (mobile) ───────────────────────────── -->
   <div id="mbn-milista-screen" style="display:none;position:fixed;inset:0;z-index:400;background:var(--bg);overflow-y:auto;overflow-x:hidden;padding-bottom:72px;">
-    <div style="position:sticky;top:0;z-index:10;background:rgba(5,7,5,0.96);backdrop-filter:blur(12px);padding:18px 16px 0;border-bottom:1px solid var(--border);">
+    <div style="position:sticky;top:0;z-index:10;background:rgba(7,5,5,0.96);backdrop-filter:blur(12px);padding:18px 16px 0;border-bottom:1px solid var(--border);">
       <div style="display:flex;align-items:center;gap:16px;padding-bottom:0;overflow-x:auto;-ms-overflow-style:none;scrollbar-width:none;">
         <button id="mbn-milista-back-desktop" aria-label="Volver" style="display:none;background:none;border:none;color:#fff;cursor:pointer;font-size:1.4rem;line-height:1;padding:0 4px 14px 0;flex-shrink:0;">←</button>
         <div style="font-family:'Bebas Neue',sans-serif;font-size:1.5rem;letter-spacing:3px;color:#fff;padding-bottom:14px;flex-shrink:0;white-space:nowrap;">Mi Lista</div>
@@ -2519,7 +2577,7 @@ border-right: 1px solid rgba(255,255,255,0.06);
         <div style="position:relative;">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="var(--muted)" stroke-width="2" style="position:absolute;left:14px;top:50%;transform:translateY(-50%);pointer-events:none;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
           <input id="mbn-calificar-search" type="text" placeholder="Busca una película para calificar" autocomplete="off"
-            style="width:100%;background:rgba(0,255,102,0.03);border:1px solid var(--border);border-radius:8px;padding:11px 14px 11px 40px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:0.875rem;outline:none;"/>
+            style="width:100%;background:rgba(var(--accent-rgb),0.03);border:1px solid var(--border);border-radius:8px;padding:11px 14px 11px 40px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:0.875rem;outline:none;"/>
         </div>
         <!-- Resultados de búsqueda -->
         <div id="mbn-calificar-search-results" style="display:none;margin-top:10px;background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden;max-height:340px;overflow-y:auto;"></div>
@@ -2536,7 +2594,7 @@ border-right: 1px solid rgba(255,255,255,0.06);
           </div>
         </div>
         <textarea id="mbn-calificar-comment" placeholder="Escribí tu comentario o reseña..." rows="3"
-          style="width:100%;margin-top:14px;background:rgba(0,255,102,0.03);border:1px solid var(--border);border-radius:8px;padding:11px 13px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:0.85rem;outline:none;resize:vertical;line-height:1.5;"></textarea>
+          style="width:100%;margin-top:14px;background:rgba(var(--accent-rgb),0.03);border:1px solid var(--border);border-radius:8px;padding:11px 13px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:0.85rem;outline:none;resize:vertical;line-height:1.5;"></textarea>
         <!-- Toggle spoiler -->
         <div style="display:flex;align-items:center;gap:10px;margin-top:12px;">
           <span style="font-size:0.8rem;color:var(--muted);user-select:none;">¿Contiene spoilers?</span>
@@ -2564,7 +2622,7 @@ border-right: 1px solid rgba(255,255,255,0.06);
 
   <!-- ─── PANTALLA SOCIAL (mobile + desktop force-show) ───────────────── -->
   <div id="mbn-social-screen" style="display:none;position:fixed;inset:0;z-index:400;background:var(--bg);overflow-y:auto;padding-bottom:72px;">
-    <div style="position:sticky;top:0;z-index:10;background:rgba(5,7,5,0.96);backdrop-filter:blur(12px);padding:18px 16px 0;border-bottom:1px solid var(--border);">
+    <div style="position:sticky;top:0;z-index:10;background:rgba(7,5,5,0.96);backdrop-filter:blur(12px);padding:18px 16px 0;border-bottom:1px solid var(--border);">
       <div style="display:flex;align-items:center;gap:16px;padding-bottom:0;overflow-x:auto;-ms-overflow-style:none;scrollbar-width:none;">
         <button id="mbn-social-back-desktop" aria-label="Volver" style="display:none;background:none;border:none;color:#fff;cursor:pointer;font-size:1.4rem;line-height:1;padding:0 4px 14px 0;flex-shrink:0;">←</button>
         <div style="font-family:'Bebas Neue',sans-serif;font-size:1.5rem;letter-spacing:3px;color:#fff;padding-bottom:14px;flex-shrink:0;white-space:nowrap;">Social</div>
@@ -2601,7 +2659,7 @@ border-right: 1px solid rgba(255,255,255,0.06);
     <!-- ── PANEL: FEED DE ACTIVIDAD ── -->
     <div id="soc-panel-feed" style="display:none;">
       <div id="soc-feed-empty" style="display:none;" class="social-empty-state">
-        <div style="width:72px;height:72px;border-radius:20px;background:rgba(0,255,102,0.07);border:1px solid rgba(0,255,102,0.15);display:flex;align-items:center;justify-content:center;margin:0 auto 18px;">
+        <div style="width:72px;height:72px;border-radius:20px;background:rgba(var(--accent-rgb),0.07);border:1px solid rgba(var(--accent-rgb),0.15);display:flex;align-items:center;justify-content:center;margin:0 auto 18px;">
           <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="var(--accent)" stroke-width="1.5"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
         </div>
         <div style="font-family:'Bebas Neue',sans-serif;font-size:1.3rem;letter-spacing:2px;color:#fff;margin-bottom:8px;">Sin actividad aun</div>
@@ -2621,13 +2679,13 @@ border-right: 1px solid rgba(255,255,255,0.06);
         <div style="position:relative;">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="var(--muted)" stroke-width="2" style="position:absolute;left:14px;top:50%;transform:translateY(-50%);pointer-events:none;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
           <input id="soc-add-code-input" type="text" placeholder="Código de amigo (ej: MUZA-4X9K)" autocomplete="off" maxlength="12"
-            style="width:100%;background:rgba(0,255,102,0.03);border:1px solid var(--border);border-radius:8px;padding:11px 14px 11px 40px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:0.875rem;outline:none;text-transform:uppercase;"/>
+            style="width:100%;background:rgba(var(--accent-rgb),0.03);border:1px solid var(--border);border-radius:8px;padding:11px 14px 11px 40px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:0.875rem;outline:none;text-transform:uppercase;"/>
         </div>
         <button id="soc-add-code-btn" style="width:100%;margin-top:10px;background:var(--accent);border:none;color:#000;font-weight:700;font-size:0.85rem;padding:11px;border-radius:8px;cursor:pointer;font-family:'DM Sans',sans-serif;">Enviar solicitud</button>
         <div id="soc-add-code-msg" style="font-size:0.8rem;margin-top:8px;min-height:1.2em;"></div>
       </div>
       <div id="soc-friends-empty" style="display:none;" class="social-empty-state">
-        <div style="width:72px;height:72px;border-radius:20px;background:rgba(0,255,102,0.07);border:1px solid rgba(0,255,102,0.15);display:flex;align-items:center;justify-content:center;margin:0 auto 18px;">
+        <div style="width:72px;height:72px;border-radius:20px;background:rgba(var(--accent-rgb),0.07);border:1px solid rgba(var(--accent-rgb),0.15);display:flex;align-items:center;justify-content:center;margin:0 auto 18px;">
           <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="var(--accent)" stroke-width="1.5"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
         </div>
         <div style="font-family:'Bebas Neue',sans-serif;font-size:1.3rem;letter-spacing:2px;color:#fff;margin-bottom:8px;">Todavia sin amigos</div>
@@ -2673,10 +2731,10 @@ border-right: 1px solid rgba(255,255,255,0.06);
     </div><!-- /soc-content-wrap -->
 
     <!-- ── OVERLAY DE BLOQUEO: usuarios sin sesión/perfil ── -->
-    <div id="soc-lock-overlay" style="display:none;position:absolute;inset:0;top:0;z-index:50;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);background:rgba(5,7,5,0.6);align-items:center;justify-content:center;padding:24px;overflow-y:auto;">
+    <div id="soc-lock-overlay" style="display:none;position:absolute;inset:0;top:0;z-index:50;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);background:rgba(7,5,5,0.6);align-items:center;justify-content:center;padding:24px;overflow-y:auto;">
       <button id="soc-lock-close-desktop" aria-label="Cerrar" style="display:none;position:absolute;top:20px;right:24px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:#fff;width:36px;height:36px;border-radius:50%;cursor:pointer;font-size:1.1rem;line-height:1;align-items:center;justify-content:center;z-index:1;">✕</button>
-      <div style="max-width:340px;width:100%;background:#0d110d;border:1px solid var(--glass-border);border-radius:20px;padding:30px 26px 28px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,0.55);">
-        <div style="width:60px;height:60px;border-radius:18px;background:rgba(0,255,102,0.1);display:flex;align-items:center;justify-content:center;margin:0 auto 16px;">
+      <div style="max-width:340px;width:100%;background:#110d0d;border:1px solid var(--glass-border);border-radius:20px;padding:30px 26px 28px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,0.55);">
+        <div style="width:60px;height:60px;border-radius:18px;background:rgba(var(--accent-rgb),0.1);display:flex;align-items:center;justify-content:center;margin:0 auto 16px;">
           <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
         </div>
         <div style="font-family:'Bebas Neue',sans-serif;font-size:1.5rem;letter-spacing:1px;color:#fff;margin-bottom:8px;">Mirá qué ven tus amigos</div>
@@ -2684,7 +2742,7 @@ border-right: 1px solid rgba(255,255,255,0.06);
 
         <div style="display:flex;flex-direction:column;gap:14px;text-align:left;margin-bottom:24px;">
           <div style="display:flex;gap:12px;align-items:flex-start;">
-            <div style="width:34px;height:34px;border-radius:10px;background:rgba(0,255,102,0.1);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <div style="width:34px;height:34px;border-radius:10px;background:rgba(var(--accent-rgb),0.1);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
               <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="var(--accent)" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
             </div>
             <div>
@@ -2693,7 +2751,7 @@ border-right: 1px solid rgba(255,255,255,0.06);
             </div>
           </div>
           <div style="display:flex;gap:12px;align-items:flex-start;">
-            <div style="width:34px;height:34px;border-radius:10px;background:rgba(0,255,102,0.1);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <div style="width:34px;height:34px;border-radius:10px;background:rgba(var(--accent-rgb),0.1);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
               <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
             </div>
             <div>
@@ -2702,7 +2760,7 @@ border-right: 1px solid rgba(255,255,255,0.06);
             </div>
           </div>
           <div style="display:flex;gap:12px;align-items:flex-start;">
-            <div style="width:34px;height:34px;border-radius:10px;background:rgba(0,255,102,0.1);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <div style="width:34px;height:34px;border-radius:10px;background:rgba(var(--accent-rgb),0.1);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
               <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="var(--accent)" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h.01M9 15h.01M15 9h6M15 15h6" stroke-linecap="round"/></svg>
             </div>
             <div>
@@ -2720,9 +2778,9 @@ border-right: 1px solid rgba(255,255,255,0.06);
 
   <!-- ─── PANTALLA AJUSTES (mobile) ────────────────────────────── -->
   <!-- ─── MODAL CONFIGURACIÓN (mobile + desktop) ───────────────── -->
-  <div id="mbn-ajustes-screen" style="display:none;position:fixed;inset:0;z-index:100000;background:rgba(5,7,5,0.7);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);align-items:flex-end;justify-content:center;">
-    <div id="mbn-ajustes-modal" style="width:100%;max-width:480px;max-height:90dvh;background:#0d110d;border:1px solid var(--glass-border);border-radius:20px 20px 0 0;overflow-y:auto;scrollbar-width:none;margin:0 auto;transform:translateY(100%);transition:transform 0.35s cubic-bezier(0.22,1,0.36,1);">
-      <div style="position:sticky;top:0;z-index:10;background:#0d110d;padding:16px 16px 12px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;">
+  <div id="mbn-ajustes-screen" style="display:none;position:fixed;inset:0;z-index:100000;background:rgba(7,5,5,0.7);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);align-items:flex-end;justify-content:center;">
+    <div id="mbn-ajustes-modal" style="width:100%;max-width:480px;max-height:90dvh;background:#110d0d;border:1px solid var(--glass-border);border-radius:20px 20px 0 0;overflow-y:auto;scrollbar-width:none;margin:0 auto;transform:translateY(100%);transition:transform 0.35s cubic-bezier(0.22,1,0.36,1);">
+      <div style="position:sticky;top:0;z-index:10;background:#110d0d;padding:16px 16px 12px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;">
         <div style="font-family:'Bebas Neue',sans-serif;font-size:1.4rem;letter-spacing:3px;color:#fff;">Configuración</div>
         <button id="mbn-ajustes-close" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:8px;width:32px;height:32px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--muted);font-size:1rem;transition:background 0.2s;">✕</button>
       </div>
@@ -2808,12 +2866,13 @@ border-right: 1px solid rgba(255,255,255,0.06);
   <div id="muzaflix-sidebar-backdrop" class="muzaflix-backdrop"></div>
 
   <header>
+    <div class="header-lights" aria-hidden="true"></div>
     <div class="logo">Muza<span>flix</span></div>
     <div style="display:flex;align-items:center;gap:8px;">
       <button id="pwa-install-btn">Instalar Muzaflix 📲</button>
       <!-- Firebase user pill — hidden, moved to profile screen -->
       <div id="mzx-auth-btn" style="display:none;"></div>
-      <button id="search-open-btn" aria-label="Buscar" style="background:rgba(0,255,102,0.06);border:1px solid var(--border);border-radius:8px;width:40px;height:36px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background 0.2s,border-color 0.2s;color:var(--muted);">
+      <button id="search-open-btn" aria-label="Buscar" style="background:rgba(var(--accent-rgb),0.06);border:1px solid var(--border);border-radius:8px;width:40px;height:36px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background 0.2s,border-color 0.2s;color:var(--muted);">
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="17" height="17"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
       </button>
     </div>
@@ -2918,7 +2977,7 @@ border-right: 1px solid rgba(255,255,255,0.06);
     </div>
 
     <div id="catalog-view">
-      <div class="section-title" id="catalog-view-header" style="position:sticky; top:0; z-index:5; background:rgba(5,7,5,0.96); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); padding:calc(18px + env(safe-area-inset-top, 0px)) 16px 14px; border-bottom:1px solid var(--border); align-items:center; margin:0;">
+      <div class="section-title" id="catalog-view-header" style="position:sticky; top:0; z-index:5; background:rgba(7,5,5,0.96); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); padding:calc(18px + env(safe-area-inset-top, 0px)) 16px 14px; border-bottom:1px solid var(--border); align-items:center; margin:0;">
         <button id="catalog-back-btn" aria-label="Volver" style="background:none;border:none;color:#fff;cursor:pointer;font-size:1.4rem;line-height:1;padding:0 4px 0 0;">←</button>
         <span id="catalog-view-title">Catálogo</span>
       </div>
@@ -3197,7 +3256,7 @@ border-right: 1px solid rgba(255,255,255,0.06);
     /* ─── SELECTOR DE SERVIDORES ─────────────────────────── */
     function buildCinesrcParams() {
       const params = new URLSearchParams();
-      params.set("color", "#00ff66");     // acento verde de Muzaflix
+      params.set("color", "#ff2d3d");     // acento de Muzaflix (rojo navideño)
       params.set("autoplay", "true");
       params.set("autonext", "true");     // pasa solo al siguiente episodio
       params.set("back", "close");        // el botón de volver del player nos avisa por postMessage
@@ -5210,7 +5269,7 @@ async function loadHeroFeatured() {
     // RESPALDO POR SI TODO FALLA
     const hero = document.getElementById("hero-featured");
     if (hero) {
-      hero.style.backgroundImage = "linear-gradient(135deg, #050705 0%, #0d110d 100%)";
+      hero.style.backgroundImage = "linear-gradient(135deg, #070505 0%, #110d0d 100%)";
       hero.style.backgroundSize = "cover";
       hero.style.backgroundPosition = "center center";
     }
@@ -5516,7 +5575,7 @@ function updateHeaderProfileBadge(profile) {
   if (!badge) {
     badge = document.createElement("div");
     badge.id = "header-profile-badge";
-    badge.style.cssText = `display:flex;align-items:center;gap:8px;cursor:pointer;padding:4px 10px;border-radius:8px;border:1px solid var(--border);background:rgba(0,255,102,0.04);transition:background 0.2s;`;
+    badge.style.cssText = `display:flex;align-items:center;gap:8px;cursor:pointer;padding:4px 10px;border-radius:8px;border:1px solid var(--border);background:rgba(var(--accent-rgb),0.04);transition:background 0.2s;`;
     badge.title = "Cambiar perfil";
     badge.onclick = () => { profileScreen.style.display = "flex"; };
     // Insertar antes del botón de instalar
@@ -5526,7 +5585,7 @@ function updateHeaderProfileBadge(profile) {
   const avatarUrl = profile ? (profile.avatar || getAvatarUrl("bottts", profile.name, "#2980b9")) : "";
   const name = profile ? profile.name : "";
   badge.innerHTML = `
-    <img src="${avatarUrl}" style="width:28px;height:28px;border-radius:6px;object-fit:cover;border:1px solid rgba(0,255,102,0.3);" alt="${name}"/>
+    <img src="${avatarUrl}" style="width:28px;height:28px;border-radius:6px;object-fit:cover;border:1px solid rgba(var(--accent-rgb),0.3);" alt="${name}"/>
     <span style="font-size:0.8rem;color:var(--text);max-width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${name}</span>
   `;
 }
@@ -5974,9 +6033,12 @@ initProfiles();
       _carouselLazyObserver.disconnect(); // limpia observaciones de una carga anterior (ej: cambio de filtro)
       container.innerHTML = "";
       const rows = _pickRows(typeFilter, 32);
+      // 🎄 Fila fija de Navidad (palabra clave "christmas" de TMDB) arriba de todo
+      const _xmasTv = typeFilter === "tv";
+      rows.unshift({ label: "🎄 Especial Navidad", endpoint: _xmasTv ? "/discover/tv" : "/discover/movie", type: _xmasTv ? "tv" : "movie", extra: "&with_keywords=207317&sort_by=popularity.desc", xmas: true });
       rows.forEach((row, idx) => {
         const sec = document.createElement("div");
-        sec.className = "section";
+        sec.className = row.xmas ? "section section-xmas" : "section";
         const carouselId = `dyn-carousel-${idx}`;
         sec.innerHTML = `
           <div class="section-title">${row.label}<button class="see-more-btn" onclick="openCatalogView('${row.label.replace(/'/g,"\\'")}','${row.endpoint}','${row.type}','${row.extra}')">VER MÁS</button></div>
@@ -7500,7 +7562,7 @@ switchProfileBtn?.addEventListener("click", (e) => {
         } else if (explorarGenreId || explorarProviderId) {
           // Por categoría y/o plataforma: combinamos películas y series
           explorarLabel.textContent = labelParts.join(' · ');
-          const genreParam = explorarGenreId ? `&with_genres=${explorarGenreId}` : '';
+          const genreParam = !explorarGenreId ? '' : (String(explorarGenreId).startsWith('kw:') ? `&with_keywords=${String(explorarGenreId).slice(3)}` : `&with_genres=${explorarGenreId}`);
           try {
             const [rM, rT] = await Promise.all([
               fetch(`${API_BASE}/discover/movie?api_key=${API_KEY}&language=es-MX${genreParam}${providerParam}&sort_by=popularity.desc&page=${explorarPage}`).then(r=>r.json()),
@@ -7673,7 +7735,7 @@ switchProfileBtn?.addEventListener("click", (e) => {
         el.style.top  = y + 'px';
         const path = 'M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z';
         el.innerHTML = added
-          ? `<svg viewBox="0 0 24 24" fill="#00ff66" stroke="#00ff66" stroke-width="1.5" stroke-linejoin="round"><path d="${path}"/></svg><span>Añadido a Mi lista</span>`
+          ? `<svg viewBox="0 0 24 24" fill="#ff2d3d" stroke="#ff2d3d" stroke-width="1.5" stroke-linejoin="round"><path d="${path}"/></svg><span>Añadido a Mi lista</span>`
           : `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"><path d="${path}"/></svg><span>Quitado de Mi lista</span>`;
         document.body.appendChild(el);
         setTimeout(() => el.remove(), 1000);
@@ -7739,8 +7801,8 @@ switchProfileBtn?.addEventListener("click", (e) => {
   </script>
 
   <!-- ═══════════ MODAL MIGRACIÓN DE PERFILES ═══════════ -->
-  <div id="mzx-migrate-modal" style="display:none;position:fixed;inset:0;z-index:200000;background:rgba(5,7,5,0.88);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);align-items:center;justify-content:center;padding:16px;">
-    <div style="width:100%;max-width:400px;background:#0d110d;border:1px solid var(--glass-border);border-radius:20px;padding:32px 24px 28px;box-shadow:0 0 80px rgba(0,255,102,0.08),0 40px 80px rgba(0,0,0,0.6);">
+  <div id="mzx-migrate-modal" style="display:none;position:fixed;inset:0;z-index:200000;background:rgba(7,5,5,0.88);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);align-items:center;justify-content:center;padding:16px;">
+    <div style="width:100%;max-width:400px;background:#110d0d;border:1px solid var(--glass-border);border-radius:20px;padding:32px 24px 28px;box-shadow:0 0 80px rgba(var(--accent-rgb),0.08),0 40px 80px rgba(0,0,0,0.6);">
       <div style="font-family:'Bebas Neue',sans-serif;font-size:1.4rem;letter-spacing:2px;color:#fff;margin-bottom:8px;">Perfiles encontrados</div>
       <p style="font-size:0.85rem;color:var(--muted);line-height:1.6;margin-bottom:20px;">Encontramos perfiles guardados en este dispositivo. ¿Querés asociarlos a tu cuenta?</p>
       <div id="mzx-migrate-profiles-list" style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:24px;"></div>
@@ -8204,7 +8266,7 @@ switchProfileBtn?.addEventListener("click", (e) => {
           authBtn.style.display = 'flex';
           authBtn.innerHTML = `
             <a href="muzaflix-inicio.html"
-              style="border:1.5px solid var(--accent);background:rgba(0,255,102,0.07);color:var(--accent);
+              style="border:1.5px solid var(--accent);background:rgba(var(--accent-rgb),0.07);color:var(--accent);
                      padding:6px 14px;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:0.8rem;
                      font-weight:500;text-decoration:none;letter-spacing:0.5px;white-space:nowrap;">
               Iniciar sesión
@@ -8223,7 +8285,7 @@ switchProfileBtn?.addEventListener("click", (e) => {
         const photo = user.photoURL
           ? `<img src="${user.photoURL}" referrerpolicy="no-referrer"
                style="width:32px;height:32px;border-radius:50%;border:2px solid var(--accent);object-fit:cover;flex-shrink:0;" />`
-          : `<div style="width:32px;height:32px;border-radius:50%;border:2px solid var(--accent);background:rgba(0,255,102,0.15);display:flex;align-items:center;justify-content:center;font-size:0.85rem;font-weight:600;color:var(--accent);flex-shrink:0;">${(user.displayName||user.email||'?')[0].toUpperCase()}</div>`;
+          : `<div style="width:32px;height:32px;border-radius:50%;border:2px solid var(--accent);background:rgba(var(--accent-rgb),0.15);display:flex;align-items:center;justify-content:center;font-size:0.85rem;font-weight:600;color:var(--accent);flex-shrink:0;">${(user.displayName||user.email||'?')[0].toUpperCase()}</div>`;
 
         el.innerHTML = `
           ${photo}
@@ -8245,7 +8307,7 @@ switchProfileBtn?.addEventListener("click", (e) => {
       } else {
         el.innerHTML = `
           <a href="muzaflix-inicio.html"
-            style="border:1.5px solid var(--accent);background:rgba(0,255,102,0.07);color:var(--accent);
+            style="border:1.5px solid var(--accent);background:rgba(var(--accent-rgb),0.07);color:var(--accent);
                    padding:6px 14px;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:0.8rem;
                    font-weight:500;text-decoration:none;letter-spacing:0.5px;white-space:nowrap;">
             Iniciar sesión
