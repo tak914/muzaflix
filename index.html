@@ -406,8 +406,25 @@ top: -10px;
     height: auto;
     min-height: 0;
     padding-top: 0;
+    margin-top: 0;       /* el hero arranca DESPUÉS de la barra superior (ya no sube por detrás) */
     background: none !important;
     background-size: unset !important;
+  }
+
+  /* ── Barra superior mobile: sólida, con un pequeño difuminado debajo ── */
+  header {
+    border-bottom-color: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  header::after {
+    background: var(--bg);
+    opacity: 1 !important;
+  }
+  header::before {
+    top: 100%; bottom: auto; height: 12px;
+    background: linear-gradient(180deg, rgba(5,7,5,0.55) 0%, rgba(5,7,5,0) 100%);
+    opacity: calc(1 - var(--hs, 0)) !important;   /* solo se ve mientras está el hero; desaparece al hacer scroll */
   }
 @media (max-width: 800px) {
 
@@ -444,9 +461,9 @@ top: -10px;
     position: relative !important;
     inset: auto !important;
     width: 100%;
-    height: calc(172vw + var(--header-h));      /* + la altura de la barra: el banner llega hasta arriba */
-    min-height: calc(200px + var(--header-h));
-    max-height: calc(400px + var(--header-h));
+    height: 172vw;      /* el banner ya no sube bajo la barra */
+    min-height: 200px;
+    max-height: 400px;
     overflow: hidden;
     flex-shrink: 0;
   }
