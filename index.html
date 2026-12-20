@@ -8476,9 +8476,9 @@ switchProfileBtn?.addEventListener("click", (e) => {
     .player-wrap:-webkit-full-screen #party-hud.on{display:block}
     #modal.forced-fullscreen #party-hud.on{display:block}
     #ph-box{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:calc(12px + env(safe-area-inset-right,0px));display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none}
-    #ph-toggle{pointer-events:auto;width:44px;height:44px;border-radius:50%;font-size:1.3rem;line-height:1;cursor:pointer;color:#fff;background:rgba(0,0,0,0.5);border:1px solid rgba(255,255,255,0.22);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);opacity:.6;transition:opacity .2s,transform .12s;-webkit-tap-highlight-color:transparent}
-    #ph-toggle:hover,#party-hud.open #ph-toggle{opacity:1}
-    #ph-toggle:active{transform:scale(.9)}
+    #ph-toggle{pointer-events:auto;width:44px;height:44px;border-radius:50%;font-size:1.3rem;line-height:1;cursor:pointer;color:#fff;background:rgba(0,0,0,0.5);border:1px solid rgba(255,255,255,0.22);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);opacity:0;pointer-events:none !important;transform:scale(.85);transition:opacity .25s,transform .25s;-webkit-tap-highlight-color:transparent}
+    #party-hud.vis #ph-toggle,#party-hud.open #ph-toggle{opacity:1;pointer-events:auto !important;transform:none}
+    #party-hud.vis #ph-toggle:active,#party-hud.open #ph-toggle:active{transform:scale(.9)}
     #ph-panel{display:none;pointer-events:auto;width:min(300px,64vw);padding:10px;border-radius:16px;background:rgba(10,12,10,0.84);border:1px solid rgba(255,255,255,0.14);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 10px 30px rgba(0,0,0,0.5)}
     #party-hud.open #ph-panel{display:block;animation:ppsIn .16s ease-out}
     #ph-emojis{display:grid;grid-template-columns:repeat(8,1fr);gap:4px}
@@ -8574,7 +8574,16 @@ switchProfileBtn?.addEventListener("click", (e) => {
       const pe = party && party.pend;
       if (!pe || pe.t == null || pe.p == null) return;
       party.pend = null;
-      P().update(party.code, { state: { playing: !pe.p, time: pe.t, ts: Date.now(), by: party.sid } }).catch(() => {});
+      // Si lo que reporta este reproductor ya coincide con el estado de la sala, no se reenvía:
+      // así un eco (efecto de aplicar el estado de otro) no vuelve a la sala y no se arma el bucle.
+      const rs = party.roomState, nowT = Date.now();
+      if (rs && rs.playing === !pe.p) {
+        const proj = Number(rs.time || 0) + (rs.playing ? Math.max(0, (nowT - (rs.ts || nowT)) / 1000) : 0);
+        if (Math.abs(pe.t - proj) < 3) return;
+      }
+      const st = { playing: !pe.p, time: pe.t, ts: nowT, by: party.sid };
+      party.roomState = st;
+      P().update(party.code, { state: st }).catch(() => {});
     }
     function localChange() {
       if (!party || !party.ready || Date.now() < party.applyUntil) return;
@@ -8590,11 +8599,29 @@ switchProfileBtn?.addEventListener("click", (e) => {
       if (!party.ready) return;
       const lat = st.playing ? Math.min(3, Math.max(0, (Date.now() - (st.ts || Date.now())) / 1000)) : 0;
       const target = Number(st.time || 0) + lat;
-      party.applyUntil = Date.now() + 1500;
+      const nowA = Date.now();
+      party.applyUntil = nowA + 1500;
       const drift = Math.abs(party.curTime - target);
-      if (drift > (st.playing ? 2.5 : 0.7) || force) cmd('seek', [target]);
-      if (st.playing && (party.paused || force)) cmd('play');
-      if (!st.playing && (!party.paused || force)) cmd('pause');
+      // Máximo un seek cada 4 s (salvo "Sincronizar"): corta cualquier repetición de segundos
+      if ((drift > (st.playing ? 2.5 : 0.7) && nowA - (party.lastSeekAt || 0) > 4000) || force) {
+        party.lastSeekAt = nowA; expectEv('seeked'); cmd('seek', [target]);
+      }
+      if (st.playing && party.paused) { expectEv('play'); cmd('play'); }
+      else if (!st.playing && !party.paused) { expectEv('pause'); cmd('pause'); }
+      else if (force) cmd(st.playing ? 'play' : 'pause');
+    }
+
+    // Eventos que el reproductor dispara por habernos obedecido a nosotros (no por una acción del usuario)
+    function expectEv(t) {
+      const e = party.exp || (party.exp = {});
+      const x = e[t] || (e[t] = { n: 0, until: 0 });
+      x.n++; x.until = Date.now() + 5000;
+    }
+    function eatEv(t) {
+      const x = party && party.exp && party.exp[t];
+      if (!x) return false;
+      if (x.n > 0 && Date.now() < x.until) { x.n--; return true; }
+      x.n = 0; return false;
     }
 
     function onReady() {
@@ -8619,9 +8646,9 @@ switchProfileBtn?.addEventListener("click", (e) => {
       switch (d.type) {
         case 'cinesrc:ready': onReady(); break;
         case 'cinesrc:timeupdate': party.curTime = Number(d.currentTime) || 0; break;
-        case 'cinesrc:play': party.paused = false; localChange(); break;
-        case 'cinesrc:pause': party.paused = true; localChange(); break;
-        case 'cinesrc:seeked': party.curTime = Number(d.currentTime) || 0; localChange(); break;
+        case 'cinesrc:play': party.paused = false; hudShow(); if (!eatEv('play')) localChange(); break;
+        case 'cinesrc:pause': party.paused = true; hudShow(); if (!eatEv('pause')) localChange(); break;
+        case 'cinesrc:seeked': party.curTime = Number(d.currentTime) || 0; if (!eatEv('seeked')) localChange(); break;
         case 'cinesrc:response':
           if (d.command === 'getCurrentTime') { party.curTime = Number(d.result) || 0; if (party.pend) party.pend.t = party.curTime; }
           else if (d.command === 'getPaused') { party.paused = !!d.result; if (party.pend) party.pend.p = party.paused; }
@@ -8678,7 +8705,7 @@ switchProfileBtn?.addEventListener("click", (e) => {
       $('party-hud').classList.toggle('on', on);
       if (!on) {
         $('pp-chat').innerHTML = ''; $('pp-members').innerHTML = ''; $('party-reactions').innerHTML = '';
-        $('ph-live').innerHTML = ''; setHudOpen(false);
+        $('ph-live').innerHTML = ''; setHudOpen(false); $('party-hud').classList.remove('vis');
       }
     }
     function renderMembers() {
@@ -8734,10 +8761,18 @@ switchProfileBtn?.addEventListener("click", (e) => {
       while (box.childElementCount > 4) box.firstElementChild.remove();
       setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 550); }, 7000);
     }
-    let hudT = null;
+    let hudT = null, visT = null;
+    // Muestra el botón 😊 unos segundos y lo esconde solo (si el panel no está abierto)
+    function hudShow(ms) {
+      const hud = $('party-hud'); if (!hud || !party || !inFullscreen()) return;
+      hud.classList.add('vis');
+      clearTimeout(visT);
+      visT = setTimeout(() => { hud.classList.remove('vis'); }, ms || 3500);
+    }
     function setHudOpen(on) {
       const hud = $('party-hud'); if (!hud) return;
       hud.classList.toggle('open', on);
+      if (on) { hud.classList.add('vis'); clearTimeout(visT); } else hudShow(2500);
       $('ph-toggle').textContent = on ? '✕' : '😊';
       $('ph-toggle').setAttribute('aria-expanded', on ? 'true' : 'false');
       clearTimeout(hudT);
@@ -8846,7 +8881,7 @@ switchProfileBtn?.addEventListener("click", (e) => {
         party.epS = d.season; party.epE = d.episode; party.lastRemote = null;
         if (Number(currentSeason) !== d.season || Number(currentEpisode) !== d.episode) remoteEpisode(d.season, d.episode);
       }
-      if (d.state) applyState(d.state);
+      if (d.state) { party.roomState = d.state; applyState(d.state); }
     }
 
     async function leave(silent) {
@@ -8980,6 +9015,7 @@ switchProfileBtn?.addEventListener("click", (e) => {
     });
 
     // ── HUD de pantalla completa ──
+    $('fullscreen-btn').addEventListener('click', () => setTimeout(() => hudShow(4500), 250));
     $('ph-toggle').addEventListener('click', () => setHudOpen(!$('party-hud').classList.contains('open')));
     $('ph-form').addEventListener('submit', (e) => {
       e.preventDefault();
@@ -8987,7 +9023,41 @@ switchProfileBtn?.addEventListener("click", (e) => {
       if (sendChat(inp.value)) { inp.value = ''; inp.blur(); bumpHud(); }
     });
     $('ph-input').addEventListener('input', bumpHud);
-    ['fullscreenchange', 'webkitfullscreenchange'].forEach((ev) => document.addEventListener(ev, () => { if (!inFullscreen()) { setHudOpen(false); $('ph-live').innerHTML = ''; } }));
+    // Tocar el video (el iframe no deja pasar el click) hace que la ventana pierda el foco:
+    // lo usamos como señal para mostrar el botón, y devolvemos el foco para detectar el próximo toque.
+    window.addEventListener('blur', () => {
+      setTimeout(() => {
+        const fr = $('movie-frame');
+        if (!party || !inFullscreen() || document.activeElement !== fr) return;
+        hudShow();
+        setTimeout(() => { try { if (document.activeElement === fr) fr.blur(); } catch (e) {} }, 350);
+      }, 0);
+    });
+    // También en el contenedor (por si el toque cae fuera del iframe)
+    document.querySelector('.player-wrap').addEventListener('pointerdown', () => hudShow());
+    // Si el reproductor entra en su propio pantalla completa (el ⛶ interno), nuestro HUD queda afuera:
+    // salimos de ese y entramos al de Muzaflix, que sí incluye reacciones y comentarios.
+    function redirectIframeFs() {
+      const el = document.fullscreenElement || document.webkitFullscreenElement;
+      if (!party || !el || el !== $('movie-frame')) return;
+      const w = document.querySelector('.player-wrap');
+      const exit = document.exitFullscreen ? document.exitFullscreen() : (document.webkitExitFullscreen && document.webkitExitFullscreen());
+      Promise.resolve(exit).catch(() => {}).then(async () => {
+        let ok = false;
+        try {
+          if (w.requestFullscreen) { await w.requestFullscreen(); ok = true; }
+          else if (w.webkitRequestFullscreen) { w.webkitRequestFullscreen(); ok = true; }
+        } catch (e) {}
+        if (!ok) $('modal').classList.add('forced-fullscreen');
+        $('fullscreen-btn').textContent = '✕';
+        try { await screen.orientation?.lock?.('landscape'); } catch (e) {}
+        hudShow(4500);
+      });
+    }
+    ['fullscreenchange', 'webkitfullscreenchange'].forEach((ev) => document.addEventListener(ev, () => {
+      if (!inFullscreen()) { setHudOpen(false); $('party-hud').classList.remove('vis'); $('ph-live').innerHTML = ''; redirectIframeFs(); }
+      else hudShow(4500);
+    }));
     $('pp-invite').addEventListener('click', invite);
     $('pp-leave').addEventListener('click', () => leave(false));
     $('pp-sync').addEventListener('click', async () => {
