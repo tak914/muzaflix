@@ -3399,6 +3399,21 @@ border-right: 1px solid rgba(255,255,255,0.06);
             Siguiente capítulo ▶
           </button>
           <div id="party-reactions" aria-hidden="true"></div>
+          <!-- HUD de grupo: sólo aparece en pantalla completa con sala activa -->
+          <div id="party-hud" aria-label="Reacciones y comentarios del grupo">
+            <div id="ph-live" aria-live="polite"></div>
+            <div id="ph-box">
+              <button type="button" id="ph-toggle" aria-label="Reaccionar o comentar" aria-expanded="false">😊</button>
+              <div id="ph-panel">
+                <div id="ph-emojis"></div>
+                <div id="ph-quick"></div>
+                <form id="ph-form" autocomplete="off">
+                  <input id="ph-input" type="text" maxlength="200" placeholder="Comentá algo..." enterkeyhint="send" />
+                  <button type="submit" aria-label="Enviar">➤</button>
+                </form>
+              </div>
+            </div>
+          </div>
         </div>
         <p class="player-note">Servidor 1 Activo · Multi-idioma (incluye Español Latino) · Si hay problemas, usa ⛶ pantalla completa.</p>
       </div>
@@ -8431,9 +8446,74 @@ switchProfileBtn?.addEventListener("click", (e) => {
     .pr-float{position:absolute;bottom:10px;display:flex;flex-direction:column;align-items:center;gap:2px;will-change:transform,opacity}
     .pr-float .e{font-size:2.2rem;line-height:1;filter:drop-shadow(0 2px 6px rgba(0,0,0,0.6))}
     .pr-float .n{font-size:0.6rem;color:#fff;background:rgba(0,0,0,0.55);padding:1px 6px;border-radius:999px;max-width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+    /* ── Código de sala: tocable para copiar ── */
+    .pp-title b{cursor:pointer;-webkit-tap-highlight-color:transparent}
+    .pp-title b:hover{text-decoration:underline;text-underline-offset:3px}
+
+    /* ── Hoja "Ver en grupo": crear o entrar con código ── */
+    #pp-sheet{position:fixed;inset:0;z-index:100000;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(var(--bg-rgb),0.8);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+    #pp-sheet.open{display:flex}
+    .pps-card{position:relative;width:100%;max-width:380px;background:var(--surface);border:1px solid var(--glass-border);border-radius:20px;padding:26px 22px 22px;box-shadow:0 0 80px rgba(var(--accent-rgb),0.08),0 40px 80px rgba(0,0,0,0.6);animation:ppsIn .22s ease-out}
+    @keyframes ppsIn{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
+    .pps-x{position:absolute;top:10px;right:10px;width:32px;height:32px;border-radius:50%;border:none;background:rgba(255,255,255,0.06);color:var(--muted);font-size:.9rem;cursor:pointer}
+    .pps-title{font-family:'Bebas Neue',sans-serif;font-size:1.5rem;letter-spacing:2px;color:#fff}
+    .pps-sub{font-size:.82rem;color:var(--muted);line-height:1.5;margin:4px 0 18px}
+    .pps-main{width:100%;padding:13px;background:var(--accent);color:#000;border:none;border-radius:12px;font:600 .92rem 'DM Sans',sans-serif;cursor:pointer}
+    .pps-or{display:flex;align-items:center;gap:10px;margin:16px 0 12px;color:var(--muted);font-size:.72rem;letter-spacing:.4px;text-transform:uppercase}
+    .pps-or::before,.pps-or::after{content:'';flex:1;height:1px;background:rgba(255,255,255,0.1)}
+    #pps-form{display:flex;gap:8px}
+    #pps-code{flex:1;min-width:0;background:rgba(255,255,255,0.06);border:1px solid var(--border);border-radius:10px;padding:12px;color:var(--text);font:500 16px 'DM Sans',sans-serif;letter-spacing:2px;text-transform:uppercase;outline:none}
+    #pps-code::placeholder{letter-spacing:0;text-transform:none;color:var(--muted);font-weight:300}
+    #pps-code:focus{border-color:var(--accent)}
+    #pps-form button{background:rgba(var(--accent-rgb),0.12);border:1px solid var(--accent);color:var(--accent);border-radius:10px;padding:0 16px;font:600 .85rem 'DM Sans',sans-serif;cursor:pointer}
+    #pps-form button:disabled{opacity:.5;cursor:default}
+    .pps-err{min-height:18px;margin-top:8px;font-size:.76rem;color:#ff8d8d}
+
+    /* ── HUD en pantalla completa (reacciones + comentarios) ── */
+    #party-hud{display:none;position:absolute;inset:0;z-index:16;pointer-events:none;font-family:'DM Sans',sans-serif}
+    .player-wrap:fullscreen #party-hud.on{display:block}
+    .player-wrap:-webkit-full-screen #party-hud.on{display:block}
+    #modal.forced-fullscreen #party-hud.on{display:block}
+    #ph-box{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:calc(12px + env(safe-area-inset-right,0px));display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none}
+    #ph-toggle{pointer-events:auto;width:44px;height:44px;border-radius:50%;font-size:1.3rem;line-height:1;cursor:pointer;color:#fff;background:rgba(0,0,0,0.5);border:1px solid rgba(255,255,255,0.22);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);opacity:.6;transition:opacity .2s,transform .12s;-webkit-tap-highlight-color:transparent}
+    #ph-toggle:hover,#party-hud.open #ph-toggle{opacity:1}
+    #ph-toggle:active{transform:scale(.9)}
+    #ph-panel{display:none;pointer-events:auto;width:min(300px,64vw);padding:10px;border-radius:16px;background:rgba(10,12,10,0.84);border:1px solid rgba(255,255,255,0.14);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 10px 30px rgba(0,0,0,0.5)}
+    #party-hud.open #ph-panel{display:block;animation:ppsIn .16s ease-out}
+    #ph-emojis{display:grid;grid-template-columns:repeat(8,1fr);gap:4px}
+    #ph-emojis button{font-size:1.25rem;line-height:1;height:34px;background:rgba(255,255,255,0.06);border:none;border-radius:10px;cursor:pointer;transition:transform .12s,background .2s}
+    #ph-emojis button:active{transform:scale(.8);background:rgba(255,255,255,0.18)}
+    #ph-quick{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}
+    #ph-quick button{background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.12);color:#fff;border-radius:999px;padding:5px 10px;font:400 .72rem 'DM Sans',sans-serif;cursor:pointer}
+    #ph-quick button:active{background:rgba(var(--accent-rgb),0.25)}
+    #ph-form{display:flex;gap:6px}
+    #ph-input{flex:1;min-width:0;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.14);border-radius:10px;padding:8px 10px;color:#fff;font:400 16px 'DM Sans',sans-serif;outline:none}
+    #ph-input:focus{border-color:var(--accent)}
+    #ph-form button{width:38px;border:none;border-radius:10px;background:var(--accent);color:#000;font-size:1rem;font-weight:700;cursor:pointer}
+    #ph-live{position:absolute;left:calc(14px + env(safe-area-inset-left,0px));bottom:calc(78px + env(safe-area-inset-bottom,0px));width:min(46%,320px);display:flex;flex-direction:column;gap:6px;pointer-events:none}
+    .ph-bub{display:flex;align-items:flex-start;gap:7px;padding:5px 10px 5px 5px;border-radius:14px;background:rgba(0,0,0,0.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:#fff;font-size:.8rem;line-height:1.35;word-break:break-word;width:fit-content;max-width:100%;animation:phIn .22s ease-out;transition:opacity .5s}
+    .ph-bub.out{opacity:0}
+    .ph-bub img{width:22px;height:22px;border-radius:50%;object-fit:cover;flex-shrink:0;background:#222}
+    .ph-bub b{color:var(--accent);font-weight:600;font-size:.68rem;display:block}
+    @keyframes phIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
     #modal.is-upcoming #party-btn,#modal.is-upcoming #party-panel{display:none !important}
     #modal.forced-fullscreen #party-panel{display:none !important}
   </style>
+  <div id="pp-sheet" role="dialog" aria-modal="true" aria-labelledby="pps-title">
+    <div class="pps-card">
+      <button type="button" class="pps-x" id="pps-close" aria-label="Cerrar">✕</button>
+      <div class="pps-title" id="pps-title">Ver en grupo</div>
+      <p class="pps-sub">Miren lo mismo al mismo tiempo, con chat y reacciones.</p>
+      <button type="button" class="pps-main" id="pps-create">Crear sala para este título</button>
+      <div class="pps-or"><span>o entrá con un código</span></div>
+      <form id="pps-form" autocomplete="off">
+        <input id="pps-code" type="text" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="120" placeholder="Código de la sala (o pegá el link)" />
+        <button type="submit" id="pps-join">Unirme</button>
+      </form>
+      <div class="pps-err" id="pps-err" role="alert"></div>
+    </div>
+  </div>
   <script>
   (function () {
     'use strict';
@@ -8441,6 +8521,7 @@ switchProfileBtn?.addEventListener("click", (e) => {
     const P = () => window._mzxParty;
     const PENDING = 'muzaflix_pending_party';
     const EMOJIS = ['❤️', '😂', '😱', '😭', '👏', '🔥', '😮', '🤯'];
+    const QUICK = ['😂 jajaja', '😱 no puede ser', '✋ pausen un toque', '🤔 ¿qué pasó?'];
     const CS = 'https://cinesrc.st';
     let party = null, opening = false, joining = false;
 
@@ -8594,7 +8675,11 @@ switchProfileBtn?.addEventListener("click", (e) => {
       $('party-panel').classList.toggle('on', on);
       $('party-btn').classList.toggle('active', on);
       $('party-btn-text').textContent = on ? 'En grupo' : 'Ver en grupo';
-      if (!on) { $('pp-chat').innerHTML = ''; $('pp-members').innerHTML = ''; $('party-reactions').innerHTML = ''; }
+      $('party-hud').classList.toggle('on', on);
+      if (!on) {
+        $('pp-chat').innerHTML = ''; $('pp-members').innerHTML = ''; $('party-reactions').innerHTML = '';
+        $('ph-live').innerHTML = ''; setHudOpen(false);
+      }
     }
     function renderMembers() {
       const box = $('pp-members'); if (!box || !party) return;
@@ -8628,6 +8713,44 @@ switchProfileBtn?.addEventListener("click", (e) => {
       }
       chat.appendChild(el);
       if (near || mine) chat.scrollTop = chat.scrollHeight;
+      if (m.type !== 'sys' && (m.ts || 0) >= party.joinedAt - 2000) liveBubble(m, mine);
+    }
+
+    // ── Pantalla completa: comentarios flotantes + panel rápido ──
+    function inFullscreen() {
+      const w = document.querySelector('.player-wrap');
+      return document.fullscreenElement === w || document.webkitFullscreenElement === w || $('modal').classList.contains('forced-fullscreen');
+    }
+    function liveBubble(m, mine) {
+      if (!inFullscreen()) return;
+      const box = $('ph-live'); if (!box) return;
+      const el = document.createElement('div'); el.className = 'ph-bub';
+      const im = document.createElement('img'); im.src = m.avatar || ''; im.alt = '';
+      const t = document.createElement('div');
+      const n = document.createElement('b'); n.textContent = mine ? 'Vos' : (m.name || '');
+      t.appendChild(n); t.appendChild(document.createTextNode(m.text || ''));
+      el.appendChild(im); el.appendChild(t);
+      box.appendChild(el);
+      while (box.childElementCount > 4) box.firstElementChild.remove();
+      setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 550); }, 7000);
+    }
+    let hudT = null;
+    function setHudOpen(on) {
+      const hud = $('party-hud'); if (!hud) return;
+      hud.classList.toggle('open', on);
+      $('ph-toggle').textContent = on ? '✕' : '😊';
+      $('ph-toggle').setAttribute('aria-expanded', on ? 'true' : 'false');
+      clearTimeout(hudT);
+      if (on) bumpHud(); else { try { $('ph-input').blur(); } catch (e) {} }
+    }
+    // El panel se cierra solo tras unos segundos sin usarlo, para no tapar la peli
+    function bumpHud() {
+      clearTimeout(hudT);
+      hudT = setTimeout(() => {
+        const inp = $('ph-input');
+        if (document.activeElement === inp || (inp && inp.value.trim())) return bumpHud();
+        setHudOpen(false);
+      }, 7000);
     }
     function floatReaction(emoji, name) {
       const box = $('party-reactions'); if (!box) return;
@@ -8646,19 +8769,34 @@ switchProfileBtn?.addEventListener("click", (e) => {
       ], { duration: 2600, easing: 'ease-out' });
       a.onfinish = () => el.remove();
     }
+    function sendReact(em) {
+      if (!party) return;
+      const now = Date.now();
+      if (now - (party.lastReact || 0) < 250) return;
+      party.lastReact = now;
+      floatReaction(em, 'Vos');
+      P().sendReaction(party.code, { emoji: em, name: party.self.name, uid: party.self.uid, sid: party.sid, ts: now }).catch(() => {});
+    }
+    function sendChat(text) {
+      text = (text || '').trim();
+      if (!text || !party) return false;
+      P().sendMessage(party.code, { type: 'msg', text: text.slice(0, 200), name: party.self.name, avatar: party.self.avatar, uid: party.self.uid, ts: Date.now() }).catch(() => {});
+      return true;
+    }
     function buildReactBar() {
-      const bar = $('pp-react'); if (!bar || bar.childElementCount) return;
-      EMOJIS.forEach((em) => {
-        const b = document.createElement('button'); b.type = 'button'; b.textContent = em;
-        b.addEventListener('click', () => {
-          if (!party) return;
-          const now = Date.now();
-          if (now - (party.lastReact || 0) < 250) return;
-          party.lastReact = now;
-          floatReaction(em, 'Vos');
-          P().sendReaction(party.code, { emoji: em, name: party.self.name, uid: party.self.uid, sid: party.sid, ts: now }).catch(() => {});
+      [['pp-react', false], ['ph-emojis', true]].forEach(([id, hud]) => {
+        const bar = $(id); if (!bar || bar.childElementCount) return;
+        EMOJIS.forEach((em) => {
+          const b = document.createElement('button'); b.type = 'button'; b.textContent = em;
+          b.addEventListener('click', () => { sendReact(em); if (hud) bumpHud(); });
+          bar.appendChild(b);
         });
-        bar.appendChild(b);
+      });
+      const q = $('ph-quick');
+      if (q && !q.childElementCount) QUICK.forEach((t) => {
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = t;
+        b.addEventListener('click', () => { sendChat(t); bumpHud(); });
+        q.appendChild(b);
       });
     }
 
@@ -8674,6 +8812,7 @@ switchProfileBtn?.addEventListener("click", (e) => {
       buildReactBar();
       setUIActive(true);
       $('pp-code').textContent = code;
+      $('pp-code').title = 'Tocá para copiar el código';
       const onErr = () => {
         if (party && !party.errShown) {
           party.errShown = true;
@@ -8755,9 +8894,9 @@ switchProfileBtn?.addEventListener("click", (e) => {
       const link = inviteLink();
       const title = (currentItem && (currentItem.title || currentItem.name)) || 'una película';
       if (navigator.share) {
-        try { await navigator.share({ title: 'Muzaflix', text: 'Mirá "' + title + '" conmigo en Muzaflix', url: link }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+        try { await navigator.share({ title: 'Muzaflix', text: 'Mirá "' + title + '" conmigo en Muzaflix. Código de sala: ' + party.code, url: link }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
       }
-      try { await navigator.clipboard.writeText(link); toast('Link copiado', 'Mandáselo a quien quieras que se una.'); }
+      try { await navigator.clipboard.writeText(link); toast('Link copiado', 'También pueden entrar con el código ' + party.code + '.'); }
       catch (e) { prompt('Copiá este link:', link); }
     }
 
@@ -8796,10 +8935,59 @@ switchProfileBtn?.addEventListener("click", (e) => {
     };
 
     // ── Eventos de UI ──
+    // ── Hoja: crear sala o entrar con código ──
+    function parseCode(v) {
+      v = (v || '').trim();
+      try { const c = new URL(v).searchParams.get('party'); if (c) v = c; } catch (e) {}
+      v = v.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+      return /^[A-Z0-9]{4,12}$/.test(v) ? v : null;
+    }
+    function sheetErr(msg) { $('pps-err').textContent = msg || ''; }
+    function openSheet() {
+      sheetErr(''); $('pps-code').value = ''; $('pps-join').disabled = false;
+      $('pp-sheet').classList.add('open');
+    }
+    function closeSheet() { $('pp-sheet').classList.remove('open'); try { $('pps-code').blur(); } catch (e) {} }
+    async function joinFromSheet() {
+      const code = parseCode($('pps-code').value);
+      if (!code) { sheetErr('Ese código no parece válido. Revisalo e intentá de nuevo.'); return; }
+      if (party && party.code === code) { closeSheet(); $('party-panel').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); return; }
+      if (!getSelf()) { closeSheet(); toast('Iniciá sesión', 'Necesitás una cuenta y un perfil activo para unirte a una sala.', 'Entrar', () => { location.href = 'muzaflix-inicio.html'; }); return; }
+      if (!P()) { sheetErr('Todavía cargando, probá de nuevo en un segundo.'); return; }
+      sheetErr(''); $('pps-join').disabled = true;
+      let data;
+      try { data = await P().get(code); }
+      catch (e) { sheetErr('No pudimos conectar. Revisá tu conexión.'); $('pps-join').disabled = false; return; }
+      $('pps-join').disabled = false;
+      if (!data || !data.item) { sheetErr('No encontramos ninguna sala con ese código.'); return; }
+      closeSheet();
+      await join(code);
+    }
     $('party-btn').addEventListener('click', () => {
       if (party) { $('party-panel').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); return; }
-      create();
+      openSheet();
     });
+    $('pps-create').addEventListener('click', () => { closeSheet(); create(); });
+    $('pps-close').addEventListener('click', closeSheet);
+    $('pp-sheet').addEventListener('click', (e) => { if (e.target === $('pp-sheet')) closeSheet(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('pp-sheet').classList.contains('open')) { e.stopPropagation(); closeSheet(); } }, true);
+    $('pps-form').addEventListener('submit', (e) => { e.preventDefault(); joinFromSheet(); });
+    $('pps-code').addEventListener('input', () => sheetErr(''));
+    $('pp-code').addEventListener('click', async () => {
+      if (!party) return;
+      try { await navigator.clipboard.writeText(party.code); toast('Código copiado', party.code); }
+      catch (e) { prompt('Copiá este código:', party.code); }
+    });
+
+    // ── HUD de pantalla completa ──
+    $('ph-toggle').addEventListener('click', () => setHudOpen(!$('party-hud').classList.contains('open')));
+    $('ph-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const inp = $('ph-input');
+      if (sendChat(inp.value)) { inp.value = ''; inp.blur(); bumpHud(); }
+    });
+    $('ph-input').addEventListener('input', bumpHud);
+    ['fullscreenchange', 'webkitfullscreenchange'].forEach((ev) => document.addEventListener(ev, () => { if (!inFullscreen()) { setHudOpen(false); $('ph-live').innerHTML = ''; } }));
     $('pp-invite').addEventListener('click', invite);
     $('pp-leave').addEventListener('click', () => leave(false));
     $('pp-sync').addEventListener('click', async () => {
@@ -8814,7 +9002,7 @@ switchProfileBtn?.addEventListener("click", (e) => {
       const inp = $('pp-input'); const text = inp.value.trim();
       if (!text || !party) return;
       inp.value = '';
-      P().sendMessage(party.code, { type: 'msg', text: text.slice(0, 200), name: party.self.name, avatar: party.self.avatar, uid: party.self.uid, ts: Date.now() }).catch(() => {});
+      sendChat(text);
     });
 
     // ── Unirse automáticamente desde un link ?party= ──
