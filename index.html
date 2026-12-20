@@ -3068,6 +3068,7 @@ border-right: 1px solid rgba(255,255,255,0.06);
       <ul>
         <li><a href="#" id="muzaflix-nav-milista"><svg width="18" height="18" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>Mi Lista</a></li>
         <li><a href="#" id="muzaflix-nav-social" style="position:relative;"><svg width="18" height="18" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Social<span id="muzaflix-nav-social-dot" class="social-req-dot" style="display:none;top:8px;right:14px;"></span></a></li>
+        <li><a href="#" id="muzaflix-nav-grupo"><svg width="18" height="18" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2"/><polygon points="10 8 15 11 10 14 10 8"/><line x1="8" y1="21" x2="16" y2="21"/></svg>Ver en grupo</a></li>
         <li><a href="#" id="muzaflix-nav-continuar"><svg width="18" height="18" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polygon points="10 8 16 12 10 16 10 8"/></svg>Continuar Viendo</a></li>
       </ul>
       <hr>
@@ -3399,6 +3400,7 @@ border-right: 1px solid rgba(255,255,255,0.06);
             Siguiente capítulo ▶
           </button>
           <div id="party-reactions" aria-hidden="true"></div>
+          <div id="party-countdown" aria-live="assertive"><div id="pc-label">Empezamos en</div><div id="pc-num"></div></div>
           <!-- HUD de grupo: sólo aparece en pantalla completa con sala activa -->
           <div id="party-hud" aria-label="Reacciones y comentarios del grupo">
             <div id="ph-live" aria-live="polite"></div>
@@ -3411,6 +3413,7 @@ border-right: 1px solid rgba(255,255,255,0.06);
                   <input id="ph-input" type="text" maxlength="200" placeholder="Comentá algo..." enterkeyhint="send" />
                   <button type="submit" aria-label="Enviar">➤</button>
                 </form>
+                <button type="button" id="ph-exit">Salir de pantalla completa</button>
               </div>
             </div>
           </div>
@@ -3425,6 +3428,7 @@ border-right: 1px solid rgba(255,255,255,0.06);
           <div class="pp-title">Sala<b id="pp-code"></b></div>
           <div class="pp-members" id="pp-members"></div>
           <div class="pp-actions">
+            <button type="button" class="pp-btn go" id="pp-start" style="display:none">▶ Empezar</button>
             <button type="button" class="pp-btn" id="pp-invite">Invitar</button>
             <button type="button" class="pp-btn" id="pp-sync" title="Sincronizar con la sala">Sincronizar</button>
             <button type="button" class="pp-btn leave" id="pp-leave">Salir</button>
@@ -6813,6 +6817,13 @@ switchProfileBtn?.addEventListener("click", (e) => {
         if (typeof window._mzxOpenSocial === 'function') window._mzxOpenSocial();
       });
 
+      // 📺 Ver en grupo: pide el código de una sala (sólo existe en desktop; en mobile el sidebar está oculto)
+      document.getElementById('muzaflix-nav-grupo').addEventListener('click', (e) => {
+        e.preventDefault();
+        closeSidebar();
+        if (typeof window._mzxOpenPartyJoin === 'function') window._mzxOpenPartyJoin();
+      });
+
       // ⚙️ Configuración
       document.getElementById('muzaflix-nav-configuracion').addEventListener('click', (e) => {
         e.preventDefault();
@@ -8447,6 +8458,16 @@ switchProfileBtn?.addEventListener("click", (e) => {
     .pr-float .e{font-size:2.2rem;line-height:1;filter:drop-shadow(0 2px 6px rgba(0,0,0,0.6))}
     .pr-float .n{font-size:0.6rem;color:#fff;background:rgba(0,0,0,0.55);padding:1px 6px;border-radius:999px;max-width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
+    .pp-btn.go{background:var(--accent);color:#000;border-color:var(--accent);font-weight:700}
+    .pp-btn.go:hover{background:var(--accent);filter:brightness(1.1)}
+    #party-countdown{display:none;position:absolute;inset:0;z-index:18;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:rgba(0,0,0,0.66);pointer-events:none;color:#fff}
+    #party-countdown.on{display:flex}
+    #pc-label{font:500 .85rem 'DM Sans',sans-serif;letter-spacing:3px;text-transform:uppercase;color:rgba(255,255,255,0.75)}
+    #pc-num{font-family:'Bebas Neue',sans-serif;font-size:clamp(4.5rem,30vh,10rem);line-height:1;color:var(--accent);text-shadow:0 0 40px rgba(var(--accent-rgb),0.5)}
+    #pc-num.pop{animation:pcPop .95s ease-out}
+    @keyframes pcPop{0%{transform:scale(1.7);opacity:0}22%{transform:scale(1);opacity:1}80%{opacity:1}100%{transform:scale(.92);opacity:.25}}
+    #ph-exit{width:100%;margin-top:8px;padding:7px;background:transparent;border:1px solid rgba(255,255,255,0.18);border-radius:10px;color:rgba(255,255,255,0.8);font:400 .72rem 'DM Sans',sans-serif;cursor:pointer}
+
     /* ── Código de sala: tocable para copiar ── */
     .pp-title b{cursor:pointer;-webkit-tap-highlight-color:transparent}
     .pp-title b:hover{text-decoration:underline;text-underline-offset:3px}
@@ -8468,6 +8489,8 @@ switchProfileBtn?.addEventListener("click", (e) => {
     #pps-code:focus{border-color:var(--accent)}
     #pps-form button{background:rgba(var(--accent-rgb),0.12);border:1px solid var(--accent);color:var(--accent);border-radius:10px;padding:0 16px;font:600 .85rem 'DM Sans',sans-serif;cursor:pointer}
     #pps-form button:disabled{opacity:.5;cursor:default}
+    #pp-sheet.join-only .pps-main,#pp-sheet.join-only .pps-or{display:none}
+    #pp-sheet.join-only .pps-sub{margin-bottom:14px}
     .pps-err{min-height:18px;margin-top:8px;font-size:.76rem;color:#ff8d8d}
 
     /* ── HUD en pantalla completa (reacciones + comentarios) ── */
@@ -8504,7 +8527,7 @@ switchProfileBtn?.addEventListener("click", (e) => {
     <div class="pps-card">
       <button type="button" class="pps-x" id="pps-close" aria-label="Cerrar">✕</button>
       <div class="pps-title" id="pps-title">Ver en grupo</div>
-      <p class="pps-sub">Miren lo mismo al mismo tiempo, con chat y reacciones.</p>
+      <p class="pps-sub" id="pps-sub">Miren lo mismo al mismo tiempo, con chat y reacciones.</p>
       <button type="button" class="pps-main" id="pps-create">Crear sala para este título</button>
       <div class="pps-or"><span>o entrá con un código</span></div>
       <form id="pps-form" autocomplete="off">
@@ -8523,7 +8546,7 @@ switchProfileBtn?.addEventListener("click", (e) => {
     const EMOJIS = ['❤️', '😂', '😱', '😭', '👏', '🔥', '😮', '🤯'];
     const QUICK = ['😂 jajaja', '😱 no puede ser', '✋ pausen un toque', '🤔 ¿qué pasó?'];
     const CS = 'https://cinesrc.st';
-    let party = null, opening = false, joining = false;
+    let party = null, opening = false, joining = false, cdTimer = null;
 
     const toast = (title, body, actionLabel, onAction) => {
       if (window.mzxToast) window.mzxToast({ title, body, actionLabel, onAction });
@@ -8595,6 +8618,7 @@ switchProfileBtn?.addEventListener("click", (e) => {
     function applyState(st, force) {
       if (!party || !st) return;
       if (!force && st.by === party.sid) return;
+      if (!force && party.cdUntil && Date.now() < party.cdUntil) return;
       party.lastRemote = st;
       if (!party.ready) return;
       const lat = st.playing ? Math.min(3, Math.max(0, (Date.now() - (st.ts || Date.now())) / 1000)) : 0;
@@ -8705,7 +8729,7 @@ switchProfileBtn?.addEventListener("click", (e) => {
       $('party-hud').classList.toggle('on', on);
       if (!on) {
         $('pp-chat').innerHTML = ''; $('pp-members').innerHTML = ''; $('party-reactions').innerHTML = '';
-        $('ph-live').innerHTML = ''; setHudOpen(false); $('party-hud').classList.remove('vis');
+        $('ph-live').innerHTML = ''; setHudOpen(false); $('party-hud').classList.remove('vis'); clearCountdown();
       }
     }
     function renderMembers() {
@@ -8842,11 +8866,12 @@ switchProfileBtn?.addEventListener("click", (e) => {
         code, isHost, self, sid: Math.random().toString(36).slice(2, 8),
         ready: isHost && currentServer === 'cinesrc', paused: true, curTime: 0, applyUntil: 0,
         lastRemote: null, remoteEp: false, epS: data.season || null, epE: data.episode || null,
-        members: {}, unsubs: [], joinedAt: Date.now(), timers: []
+        members: {}, unsubs: [], joinedAt: Date.now(), timers: [], lastStartId: (data.start && data.start.id) || null
       };
       buildReactBar();
       setUIActive(true);
       $('pp-code').textContent = code;
+      $('pp-start').style.display = isHost ? 'inline-block' : 'none';
       $('pp-code').title = 'Tocá para copiar el código';
       const onErr = () => {
         if (party && !party.errShown) {
@@ -8881,7 +8906,62 @@ switchProfileBtn?.addEventListener("click", (e) => {
         party.epS = d.season; party.epE = d.episode; party.lastRemote = null;
         if (Number(currentSeason) !== d.season || Number(currentEpisode) !== d.episode) remoteEpisode(d.season, d.episode);
       }
+      if (d.start && d.start.id && d.start.id !== party.lastStartId) {
+        party.lastStartId = d.start.id;
+        if (d.start.by !== party.sid && Math.abs(Date.now() - (d.start.at || 0)) < 20000) { goFullscreen(); runCountdown(d.start); }
+      }
       if (d.state) { party.roomState = d.state; applyState(d.state); }
+    }
+
+    // ── Empezar: pantalla completa + cuenta regresiva para todos ──
+    function goFullscreen() {
+      const m = $('modal');
+      if (document.fullscreenElement || document.webkitFullscreenElement || m.classList.contains('forced-fullscreen')) return;
+      $('fullscreen-btn').click();
+    }
+    function clearCountdown() {
+      clearInterval(cdTimer); cdTimer = null;
+      const b = $('party-countdown'); if (b) b.classList.remove('on');
+    }
+    function runCountdown(st) {
+      if (!party) return;
+      clearCountdown();
+      const now0 = Date.now();
+      party.cdUntil = now0 + 4300;      // durante la cuenta se ignora el estado remoto
+      party.applyUntil = now0 + 6000;   // y lo que haga el reproductor no se manda como acción del usuario
+      if (!party.paused) { expectEv('pause'); cmd('pause'); }
+      const num = $('pc-num'), lab = $('pc-label'), box = $('party-countdown');
+      box.classList.add('on');
+      let n = 3;
+      const show = (txt, label) => {
+        num.textContent = txt; lab.textContent = label;
+        num.classList.remove('pop'); void num.offsetWidth; num.classList.add('pop');
+      };
+      show(n, 'Empezamos en');
+      cdTimer = setInterval(() => {
+        if (!party) { clearCountdown(); return; }
+        n--;
+        if (n > 0) { show(n, 'Empezamos en'); return; }
+        clearInterval(cdTimer); cdTimer = null;
+        show('¡Ya!', '');
+        const t = Date.now();
+        party.applyUntil = t + 3000; party.lastSeekAt = t;
+        expectEv('seeked'); cmd('seek', [Number(st.time) || 0]);
+        if (party.paused) expectEv('play');
+        cmd('play');
+        if (party.isHost) setTimeout(pushState, 1800);
+        setTimeout(clearCountdown, 900);
+      }, 1000);
+    }
+    function startParty() {
+      if (!party || !party.isHost) return;
+      if (cdTimer) return;
+      if (currentServer !== 'cinesrc') { toast('Solo Servidor 1', 'Para empezar juntos hace falta el Servidor 1.'); return; }
+      const st = { id: Math.random().toString(36).slice(2, 8), at: Date.now(), time: Math.max(0, party.curTime || 0), by: party.sid };
+      party.lastStartId = st.id;
+      P().update(party.code, { start: st }).catch(() => {});
+      goFullscreen();   // dentro del toque del anfitrión, para que el navegador lo permita
+      runCountdown(st);
     }
 
     async function leave(silent) {
@@ -8978,10 +9058,16 @@ switchProfileBtn?.addEventListener("click", (e) => {
       return /^[A-Z0-9]{4,12}$/.test(v) ? v : null;
     }
     function sheetErr(msg) { $('pps-err').textContent = msg || ''; }
-    function openSheet() {
+    function openSheet(joinOnly) {
+      joinOnly = joinOnly === true;
       sheetErr(''); $('pps-code').value = ''; $('pps-join').disabled = false;
+      $('pp-sheet').classList.toggle('join-only', joinOnly);
+      $('pps-title').textContent = joinOnly ? 'Entrar a una sala' : 'Ver en grupo';
+      $('pps-sub').textContent = joinOnly ? 'Pegá el código (o el link) que te pasó quien creó la sala.' : 'Miren lo mismo al mismo tiempo, con chat y reacciones.';
       $('pp-sheet').classList.add('open');
+      if (joinOnly) setTimeout(() => { try { $('pps-code').focus(); } catch (e) {} }, 60);
     }
+    window._mzxOpenPartyJoin = () => openSheet(true);
     function closeSheet() { $('pp-sheet').classList.remove('open'); try { $('pps-code').blur(); } catch (e) {} }
     async function joinFromSheet() {
       const code = parseCode($('pps-code').value);
@@ -9014,6 +9100,9 @@ switchProfileBtn?.addEventListener("click", (e) => {
       catch (e) { prompt('Copiá este código:', party.code); }
     });
 
+    $('pp-start').addEventListener('click', startParty);
+    $('ph-exit').addEventListener('click', () => $('fullscreen-btn').click());
+
     // ── HUD de pantalla completa ──
     $('fullscreen-btn').addEventListener('click', () => setTimeout(() => hudShow(4500), 250));
     $('ph-toggle').addEventListener('click', () => setHudOpen(!$('party-hud').classList.contains('open')));
@@ -9035,27 +9124,8 @@ switchProfileBtn?.addEventListener("click", (e) => {
     });
     // También en el contenedor (por si el toque cae fuera del iframe)
     document.querySelector('.player-wrap').addEventListener('pointerdown', () => hudShow());
-    // Si el reproductor entra en su propio pantalla completa (el ⛶ interno), nuestro HUD queda afuera:
-    // salimos de ese y entramos al de Muzaflix, que sí incluye reacciones y comentarios.
-    function redirectIframeFs() {
-      const el = document.fullscreenElement || document.webkitFullscreenElement;
-      if (!party || !el || el !== $('movie-frame')) return;
-      const w = document.querySelector('.player-wrap');
-      const exit = document.exitFullscreen ? document.exitFullscreen() : (document.webkitExitFullscreen && document.webkitExitFullscreen());
-      Promise.resolve(exit).catch(() => {}).then(async () => {
-        let ok = false;
-        try {
-          if (w.requestFullscreen) { await w.requestFullscreen(); ok = true; }
-          else if (w.webkitRequestFullscreen) { w.webkitRequestFullscreen(); ok = true; }
-        } catch (e) {}
-        if (!ok) $('modal').classList.add('forced-fullscreen');
-        $('fullscreen-btn').textContent = '✕';
-        try { await screen.orientation?.lock?.('landscape'); } catch (e) {}
-        hudShow(4500);
-      });
-    }
     ['fullscreenchange', 'webkitfullscreenchange'].forEach((ev) => document.addEventListener(ev, () => {
-      if (!inFullscreen()) { setHudOpen(false); $('party-hud').classList.remove('vis'); $('ph-live').innerHTML = ''; redirectIframeFs(); }
+      if (!inFullscreen()) { setHudOpen(false); $('party-hud').classList.remove('vis'); $('ph-live').innerHTML = ''; }
       else hudShow(4500);
     }));
     $('pp-invite').addEventListener('click', invite);
