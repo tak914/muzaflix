@@ -7,7 +7,10 @@
   <meta name="description" content="Muzaflix: mirá películas y series online, gratis y en español latino. Buscá tu contenido favorito y seguí viendo donde lo dejaste.">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="61 sin título_20260516043555.png">
-  <meta name="theme-color" content="#070505">
+  <meta name="theme-color" content="#050705">
+  <script>
+  (function(){try{var t=localStorage.getItem("muzaflix_theme");if(t&&t!=="esmeralda"){document.documentElement.setAttribute("data-theme",t);var m={esmeralda:"#050705",oceano:"#04070a",carmesi:"#080505",violeta:"#06050a",ambar:"#080604",rosa:"#080508",medianoche:"#050505"};var el=document.querySelector('meta[name="theme-color"]');if(el&&m[t])el.setAttribute("content",m[t]);}}catch(e){}})();
+  </script>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Muzaflix">
@@ -21,19 +24,59 @@
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     :root {
-      --bg:           #070505;
-      --surface:      #110d0d;
-      --border:       rgba(var(--accent-rgb),0.08);
-      --accent:       #ff2d3d;           /* rojo navideño (verde original: #00ff66) */
-      --accent-rgb:   255,45,61;         /* mismo color en RGB, para los rgba() */
-      --accent2:      #ffb830;           /* dorado (antes celeste) */
+      --bg: #050705; --bg-rgb: 5,7,5;
+      --surface: #0d110d; --surface-rgb: 13,17,13;
+      --modal-bg: #0e0e0e;
+      --accent: #00ff66; --accent-rgb: 0,255,102; --accent2: #00b3ff;
+      --text: #e2eee2; --muted: #668872;
       --gold:         #f5c518;
-      --text:         #f0e4e4;
-      --muted:        #957272;
-      --glass-bg: rgba(16,12,12,0.58);
+      --glass-bg: rgba(var(--surface-rgb),0.58);
+      --border:       rgba(var(--accent-rgb),0.08);
       --glass-border: rgba(var(--accent-rgb),0.15);
       --card-w:       160px;
       --header-h:     calc(52px + env(safe-area-inset-top, 0px));
+    }
+    html[data-theme="oceano"] {
+      --bg: #04070a; --bg-rgb: 4,7,10;
+      --surface: #0b1219; --surface-rgb: 11,18,25;
+      --modal-bg: #0d1218;
+      --accent: #00c8ff; --accent-rgb: 0,200,255; --accent2: #7c5cff;
+      --text: #e2edf3; --muted: #658599;
+    }
+    html[data-theme="carmesi"] {
+      --bg: #080505; --bg-rgb: 8,5,5;
+      --surface: #150c0d; --surface-rgb: 21,12,13;
+      --modal-bg: #120d0d;
+      --accent: #ff3d4f; --accent-rgb: 255,61,79; --accent2: #ff9f43;
+      --text: #f3e5e5; --muted: #8f6b6f;
+    }
+    html[data-theme="violeta"] {
+      --bg: #06050a; --bg-rgb: 6,5,10;
+      --surface: #110e18; --surface-rgb: 17,14,24;
+      --modal-bg: #0f0d15;
+      --accent: #a78bfa; --accent-rgb: 167,139,250; --accent2: #f472b6;
+      --text: #eae5f6; --muted: #7c7295;
+    }
+    html[data-theme="ambar"] {
+      --bg: #080604; --bg-rgb: 8,6,4;
+      --surface: #15110a; --surface-rgb: 21,17,10;
+      --modal-bg: #120f0a;
+      --accent: #ffb020; --accent-rgb: 255,176,32; --accent2: #ff6b35;
+      --text: #f3ebdc; --muted: #907e60;
+    }
+    html[data-theme="rosa"] {
+      --bg: #080508; --bg-rgb: 8,5,8;
+      --surface: #160c13; --surface-rgb: 22,12,19;
+      --modal-bg: #130d10;
+      --accent: #ff4fa3; --accent-rgb: 255,79,163; --accent2: #8b5cf6;
+      --text: #f5e4ed; --muted: #8f6b7d;
+    }
+    html[data-theme="medianoche"] {
+      --bg: #050505; --bg-rgb: 5,5,5;
+      --surface: #101010; --surface-rgb: 16,16,16;
+      --modal-bg: #0e0e0e;
+      --accent: #e5e7eb; --accent-rgb: 229,231,235; --accent2: #9ca3af;
+      --text: #ededed; --muted: #828282;
     }
 
     html { scroll-behavior: smooth; background: var(--bg); }
@@ -77,25 +120,15 @@
     }
     /* Arriba de todo: degradado suave que deja ver el banner del hero detrás */
     header::before {
-      background: linear-gradient(180deg, rgba(7,5,5,0.82) 0%, rgba(7,5,5,0) 100%);
+      background: linear-gradient(180deg, rgba(var(--bg-rgb),0.82) 0%, rgba(var(--bg-rgb),0) 100%);
       opacity: calc(1 - var(--hs, 0));
     }
     /* Más abajo: barra sólida; aparece de a poco mientras se desplaza */
     header::after {
-      background: linear-gradient(180deg, rgba(7,5,5,0.97) 0%, rgba(7,5,5,0.90) 100%);
+      background: linear-gradient(180deg, rgba(var(--bg-rgb),0.97) 0%, rgba(var(--bg-rgb),0.90) 100%);
       opacity: var(--hs, 0);
     }
-
-    /* 🎄 Guirnalda de luces colgando de la barra superior */
-    .header-lights {
-      position: absolute; left: 0; right: 0; top: calc(100% - 4px); height: 22px; z-index: 2;
-      pointer-events: none;
-      background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='22' viewBox='0 0 96 22'%3E%3Cpath d='M0 3Q24 12 48 3T96 3' fill='none' stroke='%23555' stroke-width='1.4'/%3E%3Cg%3E%3Ccircle cx='12' cy='9' r='3.6' fill='%23ff2d3d'/%3E%3Ccircle cx='36' cy='11' r='3.6' fill='%23ffc83d'/%3E%3Ccircle cx='60' cy='9' r='3.6' fill='%2336d96b'/%3E%3Ccircle cx='84' cy='11' r='3.6' fill='%234db8ff'/%3E%3C/g%3E%3Cg stroke='%23555' stroke-width='1.2'%3E%3Cpath d='M12 5.5V4M36 7.5V6M60 5.5V4M84 7.5V6'/%3E%3C/g%3E%3C/svg%3E") repeat-x left top / 96px 22px;
-      animation: xmasTwinkle 1.8s ease-in-out infinite alternate;
-    }
-    @media (prefers-reduced-motion: reduce) { .header-lights { animation: none; } }
     .logo {
-      position: relative;
       font-family: 'Bebas Neue', sans-serif;
       font-size: 2.2rem; letter-spacing: 2px;
       background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 100%);
@@ -103,16 +136,8 @@
       user-select: none;
       margin-left: 45px; /* Espacio para el botón del menú en desktop */
     }
-    /* 🎅 Gorrito navideño (para sacarlo: borrar este bloque .logo::before) */
-    .logo::before {
-      content: ''; position: absolute; z-index: 1; pointer-events: none;
-      left: -8px; top: -9px; width: 32px; height: 27px;
-      background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 56'%3E%3Cpath d='M7 41C8 19 24 5 41 7c11 1 18 9 20 20-5-5-11-7-17-6C30 20 20 28 17 41Z' fill='%23e8202f'/%3E%3Cpath d='M17 41c3-13 13-21 27-20-12 3-19 11-21 20Z' fill='%23b3121f'/%3E%3Ccircle cx='58' cy='28' r='7' fill='%23fff'/%3E%3Crect x='2' y='37' width='46' height='14' rx='7' fill='%23fff'/%3E%3C/svg%3E") center/contain no-repeat;
-      transform: rotate(-12deg);
-      filter: drop-shadow(0 2px 3px rgba(0,0,0,0.45));
-    }
     @media (max-width: 768px) {
-      .logo { margin-left: 8px; }
+      .logo { margin-left: 0; }
     }
     #pwa-install-btn {
       background: rgba(var(--accent-rgb),0.1); border: 1px solid var(--accent);
@@ -176,7 +201,7 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: center;
   overflow: hidden;
-  background: #0a0606;
+  background: #060a06;
   background-size: cover;
   background-position: center center;
   background-repeat: no-repeat;
@@ -371,11 +396,11 @@ top: -10px;
 
   background: linear-gradient(
     to right,
-    rgba(7,5,5,0.98) 0%,
-    rgba(7,5,5,0.92) 18%,
-    rgba(7,5,5,0.75) 35%,
-    rgba(7,5,5,0.45) 52%,
-    rgba(7,5,5,0.15) 70%,
+    rgba(var(--bg-rgb),0.98) 0%,
+    rgba(var(--bg-rgb),0.92) 18%,
+    rgba(var(--bg-rgb),0.75) 35%,
+    rgba(var(--bg-rgb),0.45) 52%,
+    rgba(var(--bg-rgb),0.15) 70%,
     transparent 100%
   );
 
@@ -442,7 +467,7 @@ top: -10px;
   }
   header::before {
     top: 100%; bottom: auto; height: 12px;
-    background: linear-gradient(180deg, rgba(7,5,5,0.55) 0%, rgba(7,5,5,0) 100%);
+    background: linear-gradient(180deg, rgba(var(--bg-rgb),0.55) 0%, rgba(var(--bg-rgb),0) 100%);
     opacity: calc(1 - var(--hs, 0)) !important;   /* solo se ve mientras está el hero; desaparece al hacer scroll */
   }
 @media (max-width: 800px) {
@@ -507,8 +532,8 @@ top: -10px;
     background: linear-gradient(
       to bottom,
       transparent 0%,
-      rgba(7,5,5,0.0) 45%,
-      rgba(7,5,5,0.72) 75%,
+      rgba(var(--bg-rgb),0.0) 45%,
+      rgba(var(--bg-rgb),0.72) 75%,
       var(--bg) 100%
     ) !important;
     z-index: 2 !important;
@@ -604,44 +629,6 @@ top: -10px;
       transition: color 0.2s, border-color 0.2s; white-space: nowrap; flex-shrink: 0;
     }
     .section-title .see-more-btn:hover { color: var(--accent); border-color: var(--accent); }
-
-
-    /* ─── 🎄 FILA ESPECIAL NAVIDAD (decoración) ──────────────────
-       Se aplica con la clase .section-xmas (ver loadDynamicRows). */
-    .section-xmas {
-      position: relative;
-      padding-top: 26px;
-      background:
-        radial-gradient(ellipse 60% 120px at 15% 0%, rgba(255,45,61,0.16), transparent 70%),
-        radial-gradient(ellipse 50% 100px at 85% 0%, rgba(255,184,48,0.08), transparent 70%);
-    }
-    /* Guirnalda de luces arriba */
-    .section-xmas::before {
-      content: ''; position: absolute; left: 0; right: 0; top: 0; height: 22px; z-index: 3;
-      pointer-events: none;
-      background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='22' viewBox='0 0 96 22'%3E%3Cpath d='M0 3Q24 12 48 3T96 3' fill='none' stroke='%23555' stroke-width='1.4'/%3E%3Cg%3E%3Ccircle cx='12' cy='9' r='3.6' fill='%23ff2d3d'/%3E%3Ccircle cx='36' cy='11' r='3.6' fill='%23ffc83d'/%3E%3Ccircle cx='60' cy='9' r='3.6' fill='%2336d96b'/%3E%3Ccircle cx='84' cy='11' r='3.6' fill='%234db8ff'/%3E%3C/g%3E%3Cg stroke='%23555' stroke-width='1.2'%3E%3Cpath d='M12 5.5V4M36 7.5V6M60 5.5V4M84 7.5V6'/%3E%3C/g%3E%3C/svg%3E") repeat-x left top / 96px 22px;
-      animation: xmasTwinkle 1.8s ease-in-out infinite alternate;
-    }
-    /* Nieve cayendo suave sobre la fila */
-    .section-xmas::after {
-      content: ''; position: absolute; inset: 22px 0 48px 0; z-index: 3; pointer-events: none;
-      background-image: radial-gradient(2px 2px at 20px 30px,#fff,transparent),radial-gradient(1.5px 1.5px at 90px 80px,#fff,transparent),radial-gradient(2.5px 2.5px at 160px 20px,#fff,transparent),radial-gradient(1.5px 1.5px at 60px 140px,#fff,transparent),radial-gradient(2px 2px at 200px 110px,#fff,transparent);
-      background-size: 220px 160px;
-      opacity: 0.55;
-      animation: xmasSnow 9s linear infinite;
-    }
-    .section-xmas .section-title {
-      color: #fff;
-      text-shadow: 0 0 14px rgba(255,45,61,0.55);
-    }
-    .section-xmas .section-title::before { content: '❄'; color: #bfe6ff; font-size: 1.05rem; order: 2; }
-    .section-xmas .section-title::after {
-      background: linear-gradient(90deg, #ff2d3d, #ffb830 45%, transparent);
-      height: 2px; border-radius: 2px;
-    }
-    @keyframes xmasTwinkle { from { opacity: 1; filter: brightness(1.15); } to { opacity: 0.6; filter: brightness(0.8); } }
-    @keyframes xmasSnow { from { background-position: 0 0; } to { background-position: 40px 160px; } }
-    @media (prefers-reduced-motion: reduce) { .section-xmas::before, .section-xmas::after { animation: none; } }
 
     /* ─── CARRUSEL ───────────────────────────────── */
     .carousel {
@@ -795,7 +782,7 @@ box-shadow:
     #modal-backdrop.open { opacity: 1; pointer-events: all; background: rgba(0,0,0,0.75); }
 
     #modal {
-      background: #0e0e0e;
+      background: var(--modal-bg-eff, var(--modal-bg));
       border-radius: 22px 22px 0 0;
       width: 100%;
       max-width: 560px;
@@ -828,7 +815,7 @@ box-shadow:
         to bottom,
         rgba(0,0,0,0.18) 0%,
         rgba(0,0,0,0.65) 80%,
-        #0e0e0e 100%
+        var(--modal-bg-eff, var(--modal-bg)) 100%
       );
     }
 
@@ -1379,7 +1366,7 @@ box-shadow:
   display: none;
   align-items: center;
   gap: 6px;
-  background: rgba(14,10,10,0.88);
+  background: rgba(10,14,10,0.88);
   border: 1.5px solid var(--accent);
   color: var(--accent);
   padding: 10px 18px;
@@ -1443,7 +1430,7 @@ box-shadow:
 #profile-screen {
   position: fixed;
   inset: 0;
-  background: #0a0606;
+  background: #060a06;
   z-index: 99999;
   display: flex;
   flex-direction: column;
@@ -1551,7 +1538,7 @@ html.mzx-no-scroll body {
 #profile-edit-screen {
   position: fixed;
   inset: 0;
-  background: #0a0606;
+  background: #060a06;
   z-index: 99999;
   display: none;
   flex-direction: column;
@@ -1680,7 +1667,7 @@ html.mzx-no-scroll body {
 #avatar-picker-screen {
   position: fixed;
   inset: 0;
-  background: #0a0606;
+  background: #060a06;
   z-index: 100000;
   display: none;
   flex-direction: column;
@@ -1908,7 +1895,7 @@ border-right: 1px solid rgba(255,255,255,0.06);
     .mz-dt-heart svg { width: 84px; height: 84px; filter: drop-shadow(0 4px 18px rgba(0,0,0,0.55)); }
     .mz-dt-heart span {
       font-family: 'DM Sans', sans-serif; font-size: 0.78rem; font-weight: 500; color: #fff;
-      background: rgba(12,10,10,0.82); border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(10,12,10,0.82); border: 1px solid rgba(255,255,255,0.12);
       padding: 5px 12px; border-radius: 999px; white-space: nowrap;
     }
     @keyframes mzDtHeart {
@@ -1990,7 +1977,7 @@ border-right: 1px solid rgba(255,255,255,0.06);
     .soc-friend-skeleton-line.stats { width:58%; }
 
     /* ── Panel preferencias ── */
-    #soc-prefs-panel { position:fixed; left:0; right:0; background:rgba(13,8,8,0.97); backdrop-filter:blur(16px); border-bottom:1px solid rgba(var(--accent-rgb),0.1); z-index:5; padding:20px 20px 22px; transform:translateY(-100%); transition:transform 0.3s cubic-bezier(0.4,0,0.2,1); pointer-events:none; top:0; box-shadow:0 8px 32px rgba(0,0,0,0.6); }
+    #soc-prefs-panel { position:fixed; left:0; right:0; background:rgba(8,13,8,0.97); backdrop-filter:blur(16px); border-bottom:1px solid rgba(var(--accent-rgb),0.1); z-index:5; padding:20px 20px 22px; transform:translateY(-100%); transition:transform 0.3s cubic-bezier(0.4,0,0.2,1); pointer-events:none; top:0; box-shadow:0 8px 32px rgba(0,0,0,0.6); }
     #soc-prefs-panel.open { transform:translateY(0); pointer-events:auto; }
     .soc-prefs-title { font-family:'DM Sans',sans-serif; font-size:0.68rem; font-weight:700; letter-spacing:1.8px; text-transform:uppercase; color:var(--muted); margin-bottom:14px; }
     .soc-prefs-row { display:flex; align-items:center; justify-content:space-between; padding:11px 0; border-bottom:1px solid rgba(255,255,255,0.05); }
@@ -2291,7 +2278,7 @@ border-right: 1px solid rgba(255,255,255,0.06);
   bottom: 80px;
   left: 50%;
   transform: translateX(-50%) translateY(20px);
-  background: rgba(13, 17, 13, 0.96);
+  background: rgba(var(--surface-rgb), 0.96);
   border: 1px solid rgba(255, 80, 80, 0.45);
   border-radius: 14px;
   padding: 14px 18px;
@@ -2398,6 +2385,216 @@ border-right: 1px solid rgba(255,255,255,0.06);
   #search-overlay-header { padding: 16px 32px 12px; }
   #search-history-section, #search-para-ti-section, #search-overlay-results { padding-left: 32px !important; padding-right: 32px !important; max-width: 960px; margin: 0 auto; width: 100%; }
 }
+  
+/* ═════════════════════════════════════════════════════════════
+   MODAL HORIZONTAL (desktop ≥1000px)
+   Izquierda: banner + título + sinopsis + acciones
+   Derecha: servidores + reproductor + episodios + reparto + similares
+   Fuera de desktop los contenedores son transparentes (display:contents)
+   y el modal se ve exactamente igual que antes.
+   ═════════════════════════════════════════════════════════════ */
+.modal-left, .modal-right, .modal-bottom { display: contents; }
+#modal-logo { display: none; }
+
+@media (min-width: 1000px) {
+  #modal-backdrop { align-items: center; }
+
+  /* Una sola superficie, un solo scroll */
+  #modal {
+    width: 94vw; max-width: 1360px;
+    height: 88vh; max-height: 88vh;
+    border-radius: 18px;
+    display: grid;
+    grid-template-columns: clamp(380px, 38%, 520px) minmax(0, 1fr);
+    align-items: start; align-content: start;
+    overflow-y: auto; overflow-x: hidden;
+    border: 1px solid rgba(255,255,255,0.07);
+    box-shadow: 0 30px 90px rgba(0,0,0,0.85);
+    transform: translateY(18px) scale(0.985); opacity: 0;
+    transition: transform 0.35s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.3s ease;
+    scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.18) transparent;
+  }
+  #modal::-webkit-scrollbar { display: block; width: 6px; }
+  #modal::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.18); border-radius: 3px; }
+  #modal-backdrop.open #modal { transform: none; opacity: 1; }
+  .modal-grab { display: none !important; }
+
+  /* Columnas sin bordes ni scroll propio: se leen como un único bloque */
+  .modal-left, .modal-right { display: block; min-width: 0; }
+  /* Reparto y similares: debajo de las dos columnas, a todo el ancho */
+  .modal-bottom { display: block; grid-column: 1 / -1; padding-bottom: 28px; }
+  .modal-bottom .modal-section-title { padding: 14px 22px 14px; font-size: 1.25rem; }
+  .modal-bottom .cast-scroll { padding: 0 22px 18px; }
+  .modal-bottom .similar-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; padding: 0 22px 12px; }
+
+  /* El banner se funde con el resto del modal por abajo y por la derecha */
+  /* Banner sin oscurecer: solo se funde con el fondo por la derecha y por abajo */
+  .modal-header-gradient {
+    background:
+      linear-gradient(to right, transparent 55%, color-mix(in srgb, var(--modal-bg-eff, var(--modal-bg)) 35%, transparent) 85%, var(--modal-bg-eff, var(--modal-bg)) 100%),
+      linear-gradient(to bottom, transparent 0%, color-mix(in srgb, var(--modal-bg-eff, var(--modal-bg)) 12%, transparent) 75%, var(--modal-bg-eff, var(--modal-bg)) 100%);
+  }
+  /* Logo en el lugar del título (el nombre escrito solo queda si no hay logo) */
+  #modal.has-logo #modal-logo {
+    display: block; position: relative; z-index: 6;
+    max-width: 72%; max-height: 120px;
+    object-fit: contain; object-position: center;
+    align-self: center; margin: -52px 0 14px;
+    filter: drop-shadow(0 4px 14px rgba(0,0,0,0.8));
+  }
+  #modal.has-logo #modal-title { display: none; }
+
+  /* Columna izquierda */
+  /* Orden de la columna izquierda: banner → logo → año/rating → botones → sinopsis */
+  .modal-left { display: flex; flex-direction: column; }
+  .modal-info { display: contents; }
+  .modal-left .modal-header   { order: 0; flex-shrink: 0; }
+  .modal-left #modal-logo     { order: 1; }
+  .modal-left #modal-title    { order: 1; margin: 4px 22px 10px; }
+  .modal-left .modal-meta-row { order: 2; margin: 0 22px 16px; }
+  .modal-left .modal-actions  { order: 3; justify-content: flex-start; gap: 10px; padding: 0 22px 18px; border-bottom: none; margin-bottom: 0; }
+  .modal-left #modal-overview { order: 4; margin: 0 22px 22px; }
+  .modal-left .action-btn {
+    flex-direction: row; gap: 8px; min-width: 0; padding: 9px 14px;
+    font-size: 0.8rem; font-weight: 500; color: #fff;
+    background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 10px; transition: background 0.2s, border-color 0.2s;
+  }
+  .modal-left .action-btn:hover { background: rgba(255,255,255,0.16); }
+  .modal-left .action-btn.active { background: rgba(var(--accent-rgb),0.12); border-color: var(--accent); color: var(--accent); }
+  .modal-left .action-btn svg { width: 17px; height: 17px; }
+
+  /* Columna derecha: arranca a la altura del banner, sin recuadros extra */
+  .modal-right .modal-body { padding: 16px 18px 0; }
+  .modal-right .server-selector { padding: 0 0 12px; }
+  .modal-right .player-note { margin: 8px 0 14px; }
+  .cast-scroll { scrollbar-width: thin; }
+
+  /* Pantalla completa forzada (fallback): vuelve al comportamiento de siempre */
+  #modal.forced-fullscreen { display: block !important; transform: none !important; }
+  #modal.forced-fullscreen .modal-left,
+  #modal.forced-fullscreen .modal-right,
+  #modal.forced-fullscreen .modal-bottom { display: contents; }
+}
+
+    /* ─── TEMAS: selector en Configuración ───────── */
+    .cfg-swatch {
+      -webkit-tap-highlight-color: transparent;
+      width: 46px; height: 46px; border-radius: 50%; cursor: pointer;
+      border: 2px solid rgba(255,255,255,0.10); padding: 3px; background: transparent;
+      display: flex; align-items: center; justify-content: center;
+      transition: transform .2s, border-color .2s, box-shadow .2s;
+    }
+    .cfg-swatch:hover { transform: scale(1.08); }
+    .cfg-swatch > span { display:block; width:100%; height:100%; border-radius:50%; }
+    .cfg-swatch.active { border-color: var(--accent); box-shadow: 0 0 14px rgba(var(--accent-rgb),0.45); }
+    .cfg-swatch-label { font-family:'DM Sans',sans-serif; font-size:0.66rem; color:var(--muted); text-align:center; margin-top:5px; }
+    #cfg-theme-grid { display: none; }
+    #cfg-theme-grid.open { display: flex; }
+    .cfg-chevron { transition: transform .25s; flex-shrink: 0; }
+    #cfg-theme-toggle[aria-expanded="true"] .cfg-chevron { transform: rotate(180deg); }
+    .cfg-switch { position:relative; width:46px; height:26px; border-radius:13px; border:none; cursor:pointer;
+      background: rgba(255,255,255,0.14); transition: background .25s; flex-shrink:0; -webkit-tap-highlight-color: transparent; }
+    .cfg-switch::after { content:''; position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%;
+      background:#fff; transition: transform .25s; }
+    .cfg-switch.on { background: var(--accent); }
+    .cfg-switch.on::after { transform: translateX(20px); background:#000; }
+
+    /* ─── MODAL: color ambiental (según el póster) ─ */
+    body.amb-on #modal {
+      transition: transform 0.38s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.3s ease, background-color .6s ease;
+    }
+    body.amb-on #modal .modal-meta-pill.rating-badge,
+    body.amb-on #modal .modal-section-title { text-shadow: 0 0 18px rgba(var(--amb-rgb, var(--accent-rgb)), 0.35); }
+    @media (min-width: 1000px) {
+      body.amb-on #modal {
+        border-color: rgba(var(--amb-rgb, var(--accent-rgb)), 0.28);
+        transition: transform 0.35s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.3s ease, background-color .6s ease;
+      }
+    }
+
+    /* ─── CATEGORÍA "PARA TI" ─────────────────────── */
+    #mzx-foryou-container:not(:empty), #mzx-soon-container:not(:empty) { padding-bottom: 48px; }
+    @media (max-width: 600px) { #mzx-foryou-container:not(:empty), #mzx-soon-container:not(:empty) { padding-bottom: 36px; } }
+    .mzx-why {
+      font-family: 'DM Sans', sans-serif; font-size: 0.72rem; letter-spacing: 0.3px; font-weight: 400;
+      color: var(--accent); background: rgba(var(--accent-rgb), 0.10);
+      border: 1px solid rgba(var(--accent-rgb), 0.25); border-radius: 20px;
+      padding: 3px 10px; white-space: nowrap; max-width: 55vw; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    /* ─── PRÓXIMOS ESTRENOS + CRONÓMETRO ──────────── */
+    .soon-card { flex: 0 0 auto; width: calc(var(--card-w) + 24px); cursor: pointer; scroll-snap-align: start; transition: transform .25s; }
+    .soon-card:hover { transform: translateY(-4px); }
+    .soon-poster { position: relative; aspect-ratio: 2/3; border-radius: 12px; overflow: hidden; background: var(--surface);
+      border: 1px solid var(--border); }
+    .soon-poster img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .soon-poster::after { content: ''; position: absolute; inset: 0;
+      background: linear-gradient(to top, rgba(0,0,0,0.55) 0%, transparent 40%); pointer-events: none; }
+    .soon-date { position: absolute; top: 8px; left: 8px; z-index: 2; font-family: 'Bebas Neue', sans-serif; letter-spacing: 1.5px;
+      font-size: 0.95rem; color: #000; background: var(--accent); padding: 2px 9px; border-radius: 6px; }
+    .soon-tv { position: absolute; top: 8px; right: 8px; z-index: 2; font-size: 0.6rem; font-weight: 600; letter-spacing: 1px;
+      color: #fff; background: rgba(0,0,0,0.6); border: 1px solid rgba(255,255,255,0.18); padding: 2px 6px; border-radius: 5px; }
+    .soon-title { font-family: 'DM Sans', sans-serif; font-size: 0.82rem; font-weight: 400; color: var(--text);
+      margin: 9px 2px 7px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .soon-poster::after { background: linear-gradient(to top, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.35) 38%, transparent 62%); }
+    .soon-cd { position: absolute; left: 6px; right: 6px; bottom: 6px; z-index: 2;
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+    .soon-cd .u { padding: 5px 0 4px; text-align: center; }
+    .soon-cd b { display: block; font-family: 'Bebas Neue', sans-serif; font-size: 1.15rem; font-weight: 400; line-height: 1;
+      color: #fff; font-variant-numeric: tabular-nums; letter-spacing: 0.5px; text-shadow: 0 1px 6px rgba(0,0,0,0.9); }
+    .soon-cd i { display: block; font-style: normal; font-size: 0.52rem; letter-spacing: 1px; color: var(--muted);
+      text-transform: uppercase; margin-top: 2px; }
+    .soon-live { display: none; position: absolute; left: 6px; right: 6px; bottom: 6px; z-index: 2; text-align: center; font-family: 'Bebas Neue', sans-serif; letter-spacing: 2px; font-size: 1rem;
+      color: #000; background: var(--accent); border-radius: 8px; padding: 6px 0; }
+    .soon-card.is-live .soon-cd { display: none; }
+    .soon-card.is-live .soon-live { display: block; }
+
+    /* ─── MODAL: título aún no estrenado ──────────── */
+    #upcoming-panel { display: none; }
+    #modal.is-upcoming #upcoming-panel {
+      display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+      gap: 14px; margin: 16px; padding: 34px 20px; min-height: 260px; border-radius: 16px;
+      background:
+        radial-gradient(ellipse 90% 80% at 50% 0%, rgba(var(--amb-rgb, var(--accent-rgb)), 0.22) 0%, transparent 70%),
+        rgba(255,255,255,0.03);
+      border: 1px solid rgba(var(--amb-rgb, var(--accent-rgb)), 0.28);
+    }
+    #modal.is-upcoming .modal-body,
+    #modal.is-upcoming #tv-selectors,
+    #modal.is-upcoming #episodes-panel,
+    #modal.is-upcoming #fullscreen-btn { display: none !important; }
+    .up-kicker { font-family: 'Bebas Neue', sans-serif; font-size: 2rem; letter-spacing: 6px; color: #fff; line-height: 1; }
+    .up-date { font-family: 'DM Sans', sans-serif; font-size: 0.9rem; color: var(--muted); }
+    .up-cd { display: grid; grid-template-columns: repeat(4, minmax(0, 72px)); gap: 8px; }
+    .up-cd .u { background: rgba(0,0,0,0.35); border: 1px solid rgba(var(--accent-rgb), 0.30); border-radius: 10px; padding: 9px 0 7px; }
+    .up-cd b { display: block; font-family: 'Bebas Neue', sans-serif; font-weight: 400; font-size: 1.9rem; line-height: 1;
+      color: var(--accent); font-variant-numeric: tabular-nums; }
+    .up-cd i { display: block; font-style: normal; font-size: 0.6rem; letter-spacing: 1.5px; color: var(--muted); text-transform: uppercase; margin-top: 3px; }
+    .up-live { display: none; font-family: 'Bebas Neue', sans-serif; font-size: 1.6rem; letter-spacing: 3px; color: var(--accent); }
+    #upcoming-panel.is-live .up-cd { display: none; }
+    #upcoming-panel.is-live .up-live { display: block; }
+    .up-fav { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; margin-top: 4px;
+      font-family: 'DM Sans', sans-serif; font-size: 0.92rem; font-weight: 500; color: #000; background: var(--accent);
+      border: 1px solid var(--accent); border-radius: 10px; padding: 11px 22px; transition: transform .15s, background .2s, color .2s; }
+    .up-fav:hover { transform: translateY(-1px); }
+    .up-fav.active { background: transparent; color: var(--accent); }
+    .up-note { font-family: 'DM Sans', sans-serif; font-size: 0.78rem; color: var(--muted); max-width: 320px; line-height: 1.5; }
+
+    /* ─── TOAST (avisos dentro de la app) ─────────── */
+    #mzx-toast { position: fixed; left: 50%; bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+      transform: translate(-50%, 20px); width: min(92vw, 400px); z-index: 150000;
+      display: flex; align-items: center; gap: 12px; padding: 12px 14px;
+      background: rgba(var(--surface-rgb), 0.97); border: 1px solid rgba(var(--accent-rgb), 0.35); border-radius: 14px;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.6); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; }
+    #mzx-toast.show { opacity: 1; pointer-events: auto; transform: translate(-50%, 0); }
+    #mzx-toast .t-txt { flex: 1; min-width: 0; }
+    #mzx-toast .t-title { font-family: 'DM Sans', sans-serif; font-size: 0.9rem; font-weight: 500; color: #fff; }
+    #mzx-toast .t-body { font-family: 'DM Sans', sans-serif; font-size: 0.78rem; color: var(--muted); margin-top: 2px; line-height: 1.4; }
+    #mzx-toast .t-act { cursor: pointer; font-family: 'DM Sans', sans-serif; font-size: 0.82rem; font-weight: 500; color: #000;
+      background: var(--accent); border: none; border-radius: 8px; padding: 8px 14px; flex-shrink: 0; }
+    #mzx-toast .t-x { cursor: pointer; background: none; border: none; color: var(--muted); font-size: 0.9rem; padding: 4px; flex-shrink: 0; }
   </style>
 </head>
 <body>
@@ -2475,7 +2672,7 @@ border-right: 1px solid rgba(255,255,255,0.06);
   <!-- ─── PANTALLA EXPLORAR (mobile) ───────────────────────────── -->
   <div id="mbn-explorar-screen" style="display:none;position:fixed;inset:0;z-index:400;background:var(--bg);overflow-y:auto;padding-bottom:72px;">
     <!-- Header fijo -->
-    <div style="position:sticky;top:0;z-index:10;background:rgba(7,5,5,0.96);backdrop-filter:blur(12px);padding:14px 16px 10px;border-bottom:1px solid var(--border);">
+    <div style="position:sticky;top:0;z-index:10;background:rgba(var(--bg-rgb),0.96);backdrop-filter:blur(12px);padding:14px 16px 10px;border-bottom:1px solid var(--border);">
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;">
         <button id="mbn-explorar-back-desktop" aria-label="Volver" style="display:none;background:none;border:none;color:#fff;cursor:pointer;font-size:1.4rem;line-height:1;padding:0 4px 0 0;flex-shrink:0;">←</button>
         <div style="font-family:'Bebas Neue',sans-serif;font-size:1.5rem;letter-spacing:3px;color:#fff;">Explorar</div>
@@ -2528,7 +2725,6 @@ border-right: 1px solid rgba(255,255,255,0.06);
       <!-- Chips de categoría -->
       <div id="explorar-chips" style="display:flex;gap:8px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none;-webkit-overflow-scrolling:touch;">
         <button class="explorar-chip active" data-genre-id="" data-genre-name="Todo">Todo</button>
-        <button class="explorar-chip" data-genre-id="kw:207317" data-genre-name="Navidad">🎄 Navidad</button>
         <button class="explorar-chip" data-genre-id="28" data-genre-name="Acción">Acción</button>
         <button class="explorar-chip" data-genre-id="35" data-genre-name="Comedia">Comedia</button>
         <button class="explorar-chip" data-genre-id="27" data-genre-name="Terror">Terror</button>
@@ -2552,7 +2748,7 @@ border-right: 1px solid rgba(255,255,255,0.06);
 
   <!-- ─── PANTALLA MI LISTA (mobile) ───────────────────────────── -->
   <div id="mbn-milista-screen" style="display:none;position:fixed;inset:0;z-index:400;background:var(--bg);overflow-y:auto;overflow-x:hidden;padding-bottom:72px;">
-    <div style="position:sticky;top:0;z-index:10;background:rgba(7,5,5,0.96);backdrop-filter:blur(12px);padding:18px 16px 0;border-bottom:1px solid var(--border);">
+    <div style="position:sticky;top:0;z-index:10;background:rgba(var(--bg-rgb),0.96);backdrop-filter:blur(12px);padding:18px 16px 0;border-bottom:1px solid var(--border);">
       <div style="display:flex;align-items:center;gap:16px;padding-bottom:0;overflow-x:auto;-ms-overflow-style:none;scrollbar-width:none;">
         <button id="mbn-milista-back-desktop" aria-label="Volver" style="display:none;background:none;border:none;color:#fff;cursor:pointer;font-size:1.4rem;line-height:1;padding:0 4px 14px 0;flex-shrink:0;">←</button>
         <div style="font-family:'Bebas Neue',sans-serif;font-size:1.5rem;letter-spacing:3px;color:#fff;padding-bottom:14px;flex-shrink:0;white-space:nowrap;">Mi Lista</div>
@@ -2622,7 +2818,7 @@ border-right: 1px solid rgba(255,255,255,0.06);
 
   <!-- ─── PANTALLA SOCIAL (mobile + desktop force-show) ───────────────── -->
   <div id="mbn-social-screen" style="display:none;position:fixed;inset:0;z-index:400;background:var(--bg);overflow-y:auto;padding-bottom:72px;">
-    <div style="position:sticky;top:0;z-index:10;background:rgba(7,5,5,0.96);backdrop-filter:blur(12px);padding:18px 16px 0;border-bottom:1px solid var(--border);">
+    <div style="position:sticky;top:0;z-index:10;background:rgba(var(--bg-rgb),0.96);backdrop-filter:blur(12px);padding:18px 16px 0;border-bottom:1px solid var(--border);">
       <div style="display:flex;align-items:center;gap:16px;padding-bottom:0;overflow-x:auto;-ms-overflow-style:none;scrollbar-width:none;">
         <button id="mbn-social-back-desktop" aria-label="Volver" style="display:none;background:none;border:none;color:#fff;cursor:pointer;font-size:1.4rem;line-height:1;padding:0 4px 14px 0;flex-shrink:0;">←</button>
         <div style="font-family:'Bebas Neue',sans-serif;font-size:1.5rem;letter-spacing:3px;color:#fff;padding-bottom:14px;flex-shrink:0;white-space:nowrap;">Social</div>
@@ -2731,9 +2927,9 @@ border-right: 1px solid rgba(255,255,255,0.06);
     </div><!-- /soc-content-wrap -->
 
     <!-- ── OVERLAY DE BLOQUEO: usuarios sin sesión/perfil ── -->
-    <div id="soc-lock-overlay" style="display:none;position:absolute;inset:0;top:0;z-index:50;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);background:rgba(7,5,5,0.6);align-items:center;justify-content:center;padding:24px;overflow-y:auto;">
+    <div id="soc-lock-overlay" style="display:none;position:absolute;inset:0;top:0;z-index:50;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);background:rgba(var(--bg-rgb),0.6);align-items:center;justify-content:center;padding:24px;overflow-y:auto;">
       <button id="soc-lock-close-desktop" aria-label="Cerrar" style="display:none;position:absolute;top:20px;right:24px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:#fff;width:36px;height:36px;border-radius:50%;cursor:pointer;font-size:1.1rem;line-height:1;align-items:center;justify-content:center;z-index:1;">✕</button>
-      <div style="max-width:340px;width:100%;background:#110d0d;border:1px solid var(--glass-border);border-radius:20px;padding:30px 26px 28px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,0.55);">
+      <div style="max-width:340px;width:100%;background:var(--surface);border:1px solid var(--glass-border);border-radius:20px;padding:30px 26px 28px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,0.55);">
         <div style="width:60px;height:60px;border-radius:18px;background:rgba(var(--accent-rgb),0.1);display:flex;align-items:center;justify-content:center;margin:0 auto 16px;">
           <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
         </div>
@@ -2778,9 +2974,9 @@ border-right: 1px solid rgba(255,255,255,0.06);
 
   <!-- ─── PANTALLA AJUSTES (mobile) ────────────────────────────── -->
   <!-- ─── MODAL CONFIGURACIÓN (mobile + desktop) ───────────────── -->
-  <div id="mbn-ajustes-screen" style="display:none;position:fixed;inset:0;z-index:100000;background:rgba(7,5,5,0.7);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);align-items:flex-end;justify-content:center;">
-    <div id="mbn-ajustes-modal" style="width:100%;max-width:480px;max-height:90dvh;background:#110d0d;border:1px solid var(--glass-border);border-radius:20px 20px 0 0;overflow-y:auto;scrollbar-width:none;margin:0 auto;transform:translateY(100%);transition:transform 0.35s cubic-bezier(0.22,1,0.36,1);">
-      <div style="position:sticky;top:0;z-index:10;background:#110d0d;padding:16px 16px 12px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;">
+  <div id="mbn-ajustes-screen" style="display:none;position:fixed;inset:0;z-index:100000;background:rgba(var(--bg-rgb),0.7);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);align-items:flex-end;justify-content:center;">
+    <div id="mbn-ajustes-modal" style="width:100%;max-width:480px;max-height:90dvh;background:var(--surface);border:1px solid var(--glass-border);border-radius:20px 20px 0 0;overflow-y:auto;scrollbar-width:none;margin:0 auto;transform:translateY(100%);transition:transform 0.35s cubic-bezier(0.22,1,0.36,1);">
+      <div style="position:sticky;top:0;z-index:10;background:var(--surface);padding:16px 16px 12px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;">
         <div style="font-family:'Bebas Neue',sans-serif;font-size:1.4rem;letter-spacing:3px;color:#fff;">Configuración</div>
         <button id="mbn-ajustes-close" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:8px;width:32px;height:32px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--muted);font-size:1rem;transition:background 0.2s;">✕</button>
       </div>
@@ -2789,16 +2985,33 @@ border-right: 1px solid rgba(255,255,255,0.06);
         <!-- Preferencias -->
         <div style="font-size:0.7rem;font-weight:600;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;padding:0 4px 6px;">Preferencias</div>
         <div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden;">
-          <div style="display:flex;align-items:center;gap:14px;padding:16px 18px;border-bottom:1px solid var(--border);">
+          <div id="cfg-theme-toggle" role="button" tabindex="0" aria-expanded="false" style="display:flex;align-items:center;gap:14px;padding:16px 18px;border-bottom:1px solid var(--border);cursor:pointer;-webkit-tap-highlight-color:transparent;">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
             <span style="flex:1;font-family:'DM Sans',sans-serif;font-size:0.95rem;color:var(--text);">Apariencia</span>
-            <span style="font-size:0.8rem;color:var(--muted);font-family:'DM Sans',sans-serif;">Próximamente</span>
+            <span id="cfg-theme-name" style="font-size:0.8rem;color:var(--muted);font-family:'DM Sans',sans-serif;">Esmeralda</span><svg class="cfg-chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+          </div>
+          <div id="cfg-theme-grid" style="flex-wrap:wrap;gap:12px 14px;padding:16px 18px 14px;border-bottom:1px solid var(--border);"><div style="display:flex;flex-direction:column;align-items:center;"><button class="cfg-swatch" data-theme="esmeralda" aria-label="Esmeralda" title="Esmeralda"><span style="background:linear-gradient(135deg,#00ff66 0%,#00ff66 50%,#050705 50%,#0d110d 100%);"></span></button><div class="cfg-swatch-label">Esmeralda</div></div><div style="display:flex;flex-direction:column;align-items:center;"><button class="cfg-swatch" data-theme="oceano" aria-label="Océano" title="Océano"><span style="background:linear-gradient(135deg,#00c8ff 0%,#00c8ff 50%,#04070a 50%,#0b1219 100%);"></span></button><div class="cfg-swatch-label">Océano</div></div><div style="display:flex;flex-direction:column;align-items:center;"><button class="cfg-swatch" data-theme="carmesi" aria-label="Carmesí" title="Carmesí"><span style="background:linear-gradient(135deg,#ff3d4f 0%,#ff3d4f 50%,#080505 50%,#150c0d 100%);"></span></button><div class="cfg-swatch-label">Carmesí</div></div><div style="display:flex;flex-direction:column;align-items:center;"><button class="cfg-swatch" data-theme="violeta" aria-label="Violeta" title="Violeta"><span style="background:linear-gradient(135deg,#a78bfa 0%,#a78bfa 50%,#06050a 50%,#110e18 100%);"></span></button><div class="cfg-swatch-label">Violeta</div></div><div style="display:flex;flex-direction:column;align-items:center;"><button class="cfg-swatch" data-theme="ambar" aria-label="Ámbar" title="Ámbar"><span style="background:linear-gradient(135deg,#ffb020 0%,#ffb020 50%,#080604 50%,#15110a 100%);"></span></button><div class="cfg-swatch-label">Ámbar</div></div><div style="display:flex;flex-direction:column;align-items:center;"><button class="cfg-swatch" data-theme="rosa" aria-label="Rosa" title="Rosa"><span style="background:linear-gradient(135deg,#ff4fa3 0%,#ff4fa3 50%,#080508 50%,#160c13 100%);"></span></button><div class="cfg-swatch-label">Rosa</div></div><div style="display:flex;flex-direction:column;align-items:center;"><button class="cfg-swatch" data-theme="medianoche" aria-label="Medianoche" title="Medianoche"><span style="background:linear-gradient(135deg,#e5e7eb 0%,#e5e7eb 50%,#050505 50%,#101010 100%);"></span></button><div class="cfg-swatch-label">Medianoche</div></div></div>
+          <div style="display:flex;align-items:center;gap:14px;padding:16px 18px;border-bottom:1px solid var(--border);">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+            <span style="flex:1;font-family:'DM Sans',sans-serif;font-size:0.95rem;color:var(--text);">Color ambiental del modal<span style="display:block;font-size:0.74rem;color:var(--muted);margin-top:2px;">Tiñe el modal con el color del póster</span></span>
+            <button id="cfg-ambient-toggle" class="cfg-switch on" role="switch" aria-checked="true" aria-label="Color ambiental del modal"></button>
           </div>
           <div style="display:flex;align-items:center;gap:14px;padding:16px 18px;">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
             <span style="flex:1;font-family:'DM Sans',sans-serif;font-size:0.95rem;color:var(--text);">Idioma</span>
             <span style="font-size:0.8rem;color:var(--muted);font-family:'DM Sans',sans-serif;">Próximamente</span>
           </div>
+        </div>
+
+        <!-- Notificaciones -->
+        <div style="font-size:0.7rem;font-weight:600;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;padding:14px 4px 6px;">Notificaciones</div>
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden;">
+          <div style="display:flex;align-items:center;gap:14px;padding:16px 18px;">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span style="flex:1;font-family:'DM Sans',sans-serif;font-size:0.95rem;color:var(--text);">Activar notificaciones<span id="cfg-notif-status" style="display:block;font-size:0.74rem;color:var(--muted);margin-top:2px;">Avisos de estrenos y de lo que sigues viendo</span></span>
+            <button id="cfg-notif-master" class="cfg-switch" role="switch" aria-checked="false" aria-label="Activar notificaciones"></button>
+          </div>
+          <div id="cfg-notif-prefs" style="display:none;"><div style="display:flex;align-items:center;gap:14px;padding:14px 18px 14px 52px;border-top:1px solid var(--border);"><span style="flex:1;font-family:'DM Sans',sans-serif;font-size:0.9rem;color:var(--text);">Estrenos de mi lista<span style="display:block;font-size:0.72rem;color:var(--muted);margin-top:2px;">El día que sale algo que guardaste</span></span><button class="cfg-switch on" data-pref="lista" role="switch" aria-checked="true" aria-label="Estrenos de mi lista"></button></div><div style="display:flex;align-items:center;gap:14px;padding:14px 18px 14px 52px;border-top:1px solid var(--border);"><span style="flex:1;font-family:'DM Sans',sans-serif;font-size:0.9rem;color:var(--text);">Nuevos estrenos<span style="display:block;font-size:0.72rem;color:var(--muted);margin-top:2px;">Los estrenos más populares del día</span></span><button class="cfg-switch on" data-pref="estrenos" role="switch" aria-checked="true" aria-label="Nuevos estrenos"></button></div><div style="display:flex;align-items:center;gap:14px;padding:14px 18px 14px 52px;border-top:1px solid var(--border);"><span style="flex:1;font-family:'DM Sans',sans-serif;font-size:0.9rem;color:var(--text);">Continuar viendo<span style="display:block;font-size:0.72rem;color:var(--muted);margin-top:2px;">Episodios nuevos y recordatorios</span></span><button class="cfg-switch on" data-pref="continuar" role="switch" aria-checked="true" aria-label="Continuar viendo"></button></div></div>
         </div>
 
         <!-- Datos -->
@@ -2866,7 +3079,6 @@ border-right: 1px solid rgba(255,255,255,0.06);
   <div id="muzaflix-sidebar-backdrop" class="muzaflix-backdrop"></div>
 
   <header>
-    <div class="header-lights" aria-hidden="true"></div>
     <div class="logo">Muza<span>flix</span></div>
     <div style="display:flex;align-items:center;gap:8px;">
       <button id="pwa-install-btn">Instalar Muzaflix 📲</button>
@@ -2977,7 +3189,7 @@ border-right: 1px solid rgba(255,255,255,0.06);
     </div>
 
     <div id="catalog-view">
-      <div class="section-title" id="catalog-view-header" style="position:sticky; top:0; z-index:5; background:rgba(7,5,5,0.96); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); padding:calc(18px + env(safe-area-inset-top, 0px)) 16px 14px; border-bottom:1px solid var(--border); align-items:center; margin:0;">
+      <div class="section-title" id="catalog-view-header" style="position:sticky; top:0; z-index:5; background:rgba(var(--bg-rgb),0.96); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); padding:calc(18px + env(safe-area-inset-top, 0px)) 16px 14px; border-bottom:1px solid var(--border); align-items:center; margin:0;">
         <button id="catalog-back-btn" aria-label="Volver" style="background:none;border:none;color:#fff;cursor:pointer;font-size:1.4rem;line-height:1;padding:0 4px 0 0;">←</button>
         <span id="catalog-view-title">Catálogo</span>
       </div>
@@ -2988,13 +3200,7 @@ border-right: 1px solid rgba(255,255,255,0.06);
     </div>
 
    <div id="muzaflix-cw-container"></div>
-
-    <div id="catalog">
-      <div class="section" id="sec-popular">
-        <div class="section-title">Populares Ahora<button class="see-more-btn" onclick="openCatalogView('Populares Ahora','/movie/popular','movie','')">VER MÁS</button></div>
-        <div class="carousel" id="carousel-popular"></div>
-      </div>
-
+   <div id="mzx-foryou-container"></div>
       <div class="section" id="sec-providers">
         <div class="section-title"><span id="provider-section-title">Netflix</span><button class="see-more-btn" id="provider-see-more-btn" onclick="">VER MÁS</button></div>
 
@@ -3045,6 +3251,14 @@ border-right: 1px solid rgba(255,255,255,0.06);
         <div id="provider-carousel" class="carousel" aria-live="polite"></div>
       </div>
 
+   <div id="mzx-soon-container"></div>
+
+    <div id="catalog">
+      <div class="section" id="sec-popular">
+        <div class="section-title">Populares Ahora<button class="see-more-btn" onclick="openCatalogView('Populares Ahora','/movie/popular','movie','')">VER MÁS</button></div>
+        <div class="carousel" id="carousel-popular"></div>
+      </div>
+
       <div id="dynamic-rows"></div>
 
       <!-- ─── EASTER EGG: fin del scroll ─────────────────────── -->
@@ -3064,6 +3278,7 @@ border-right: 1px solid rgba(255,255,255,0.06);
   <div id="modal-backdrop" role="dialog" aria-modal="true">
     <div id="modal">
 
+      <div class="modal-left">
       <!-- ── Hero banner ── -->
       <div class="modal-header">
         <img id="modal-backdrop-img" src="" alt="" />
@@ -3075,6 +3290,7 @@ border-right: 1px solid rgba(255,255,255,0.06);
 
       <!-- ── Title + Meta ── -->
       <div class="modal-info">
+        <img id="modal-logo" alt="" />
         <h2 id="modal-title"></h2>
         <div class="modal-meta-row" id="modal-meta-row">
           <!-- filled by JS: year · rating · runtime · tmdb badge -->
@@ -3098,6 +3314,28 @@ border-right: 1px solid rgba(255,255,255,0.06);
           <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
           <span>Comentarios</span>
         </button>
+        <button class="action-btn" id="party-btn" aria-label="Ver en grupo">
+          <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span id="party-btn-text">Ver en grupo</span>
+        </button>
+      </div>
+      </div><!-- /modal-left -->
+
+      <div class="modal-right">
+      <!-- ── Próximamente (títulos aún no estrenados) ── -->
+      <div id="upcoming-panel">
+        <div class="up-kicker">Próximamente</div>
+        <div class="up-date" id="up-date"></div>
+        <div class="up-cd" id="up-cd">
+          <div class="u"><b>0</b><i>días</i></div><div class="u"><b>00</b><i>hs</i></div>
+          <div class="u"><b>00</b><i>min</i></div><div class="u"><b>00</b><i>seg</i></div>
+        </div>
+        <div class="up-live" id="up-live"></div>
+        <button id="upcoming-fav-btn" class="up-fav" type="button">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          <span>Añadir a mi lista</span>
+        </button>
+        <p class="up-note">Todavía no está disponible para ver. Guárdalo en tu lista para no perdértelo.</p>
       </div>
 
       <!-- ── TV Selectors ── -->
@@ -3121,6 +3359,9 @@ border-right: 1px solid rgba(255,255,255,0.06);
           </button>
           <button type="button" class="server-btn" data-server="vidlink" onclick="selectServer('vidlink')">
             Servidor 2
+          </button>
+          <button type="button" class="server-btn" data-server="myembed" onclick="selectServer('myembed')">
+            Servidor 3
           </button>
           <!-- SERVIDORES 3, 4 y 5 DESACTIVADOS
           <button type="button" class="server-btn" data-server="multiembed" onclick="selectServer('multiembed')">
@@ -3157,8 +3398,29 @@ border-right: 1px solid rgba(255,255,255,0.06);
           <button id="next-ep-mini-btn" type="button" style="display:none;">
             Siguiente capítulo ▶
           </button>
+          <div id="party-reactions" aria-hidden="true"></div>
         </div>
         <p class="player-note">Servidor 1 Activo · Multi-idioma (incluye Español Latino) · Si hay problemas, usa ⛶ pantalla completa.</p>
+      </div>
+
+      <!-- ── Modo grupo ── -->
+      <div id="party-panel">
+        <div class="pp-head">
+          <span class="pp-live"></span>
+          <div class="pp-title">Sala<b id="pp-code"></b></div>
+          <div class="pp-members" id="pp-members"></div>
+          <div class="pp-actions">
+            <button type="button" class="pp-btn" id="pp-invite">Invitar</button>
+            <button type="button" class="pp-btn" id="pp-sync" title="Sincronizar con la sala">Sincronizar</button>
+            <button type="button" class="pp-btn leave" id="pp-leave">Salir</button>
+          </div>
+        </div>
+        <div class="pp-chat" id="pp-chat"></div>
+        <div class="pp-react" id="pp-react"></div>
+        <form class="pp-form" id="pp-form" autocomplete="off">
+          <input id="pp-input" type="text" maxlength="200" placeholder="Escribí un comentario..." />
+          <button type="submit">Enviar</button>
+        </form>
       </div>
 
       <!-- ── Episodes Panel (TV only, above cast) ── -->
@@ -3172,6 +3434,9 @@ border-right: 1px solid rgba(255,255,255,0.06);
         <div class="episode-list" id="episode-list"></div>
       </div>
 
+      </div><!-- /modal-right -->
+
+      <div class="modal-bottom">
       <!-- ── Cast ── -->
       <div id="modal-cast-section" style="display:none;">
         <div class="modal-section-title">Reparto y equipo</div>
@@ -3183,6 +3448,8 @@ border-right: 1px solid rgba(255,255,255,0.06);
         <div class="modal-section-title">Similar</div>
         <div class="similar-grid" id="similar-grid"></div>
       </div>
+
+      </div><!-- /modal-bottom -->
 
       <!-- Legacy hidden fav button (kept for JS compatibility) -->
       <button class="fav-btn" id="fav-btn-legacy" style="display:none!important;">
@@ -3205,6 +3472,8 @@ border-right: 1px solid rgba(255,255,255,0.06);
     const CINESRC_TV       = "https://cinesrc.st/embed/tv/";
     const VIDLINK_MOVIE    = "https://vidlink.pro/movie/";
     const VIDLINK_TV       = "https://vidlink.pro/tv/";
+    const MYEMBED_MOVIE    = "https://myembed.biz/filme/";
+    const MYEMBED_TV       = "https://myembed.biz/serie/";
     const MULTIEMBED_BASE  = "https://multiembed.mov/";
     const VIDSRCMOV_MOVIE  = "https://vidsrc.mov/embed/movie/";
     const VIDSRCMOV_TV     = "https://vidsrc.mov/embed/tv/";
@@ -3249,14 +3518,14 @@ border-right: 1px solid rgba(255,255,255,0.06);
     let currentItem     = null;  // objeto completo del item abierto
     let currentImdbId   = null;
     let currentType     = null;  // 'movie' | 'tv'
-    let currentServer   = 'cinesrc'; // 'cinesrc' | 'vidlink'  (multiembed, vidsrc y autoembed desactivados)
+    let currentServer   = 'cinesrc'; // 'cinesrc' | 'vidlink' | 'myembed'  (multiembed, vidsrc y autoembed desactivados)
     let currentSeason   = 1;
     let currentEpisode  = 1;
 
     /* ─── SELECTOR DE SERVIDORES ─────────────────────────── */
     function buildCinesrcParams() {
       const params = new URLSearchParams();
-      params.set("color", "#ff2d3d");     // acento de Muzaflix (rojo navideño)
+      params.set("color", (getComputedStyle(document.documentElement).getPropertyValue("--accent") || "#00ff66").trim());     // acento del tema activo
       params.set("autoplay", "true");
       params.set("autonext", "true");     // pasa solo al siguiente episodio
       params.set("back", "close");        // el botón de volver del player nos avisa por postMessage
@@ -3295,6 +3564,9 @@ border-right: 1px solid rgba(255,255,255,0.06);
         if (server === "vidlink") {
           return `${VIDLINK_MOVIE}${currentItem.id}?${buildVidlinkParams().toString()}`;
         }
+        if (server === "myembed") {
+          return `${MYEMBED_MOVIE}${currentItem.id}`;
+        }
         // SERVIDORES 3, 4 y 5 DESACTIVADOS
         // if (server === "multiembed") {
         //   return `${MULTIEMBED_BASE}?video_id=${currentItem.id}&tmdb=1`;
@@ -3318,6 +3590,9 @@ border-right: 1px solid rgba(255,255,255,0.06);
       if (server === "vidlink") {
         return `${VIDLINK_TV}${currentItem.id}/${currentSeason}/${currentEpisode}?${buildVidlinkParams().toString()}`;
       }
+      if (server === "myembed") {
+        return `${MYEMBED_TV}${currentItem.id}/${currentSeason}/${currentEpisode}`;
+      }
       // SERVIDORES 3, 4 y 5 DESACTIVADOS
       // if (server === "multiembed") {
       //   return `${MULTIEMBED_BASE}?video_id=${currentItem.id}&tmdb=1&s=${currentSeason}&e=${currentEpisode}`;
@@ -3339,8 +3614,9 @@ border-right: 1px solid rgba(255,255,255,0.06);
       if (!note) return;
       const textos = {
         cinesrc:    "Servidor 1 Activo · Multi-idioma (incluye Español Latino) · Si hay problemas, usa ⛶ pantalla completa.",
-        vidlink:    "Servidor 2 Activo · Rápido y limpio · Subtítulos y audio configurable · Usa ⛶ pantalla completa."
-        // SERVIDORES 3, 4 y 5 DESACTIVADOS
+        vidlink:    "Servidor 2 Activo · Rápido y limpio · Subtítulos y audio configurable · Usa ⛶ pantalla completa.",
+        myembed:    "Servidor 3 Activo · Opción alternativa · Si hay problemas, usa ⛶ pantalla completa."
+        // SERVIDORES 4 y 5 DESACTIVADOS
         // multiembed: "Servidor 3 Activo · Multi-Servidor (varias opciones internas) · Usa ⛶ pantalla completa.",
         // vidsrc:     "Servidor 4 Activo · VidSrc.mov · Usa ⛶ pantalla completa.",
         // autoembed:  "Servidor 5 Activo · Multi-fuente de respaldo · Usa ⛶ pantalla completa."
@@ -3533,6 +3809,13 @@ border-right: 1px solid rgba(255,255,255,0.06);
       await saveFavs(favs);
       updateFavBtn(item);
       renderFavs();
+      try {
+        const _ty = item._type || currentType;
+        if (!wasFav && _mzxUpcomingMs({ ...item, _type: _ty }) && window.mzxNotif?.canOffer()) {
+          window.mzxToast({ title: "¿Avisarte el día del estreno?", body: "Activa las notificaciones y te avisamos cuando salga.",
+            actionLabel: "Activar", onAction: () => window.mzxNotif.enable() });
+        }
+      } catch (e) {}
       if (!wasFav && window._mzxPostActivity && window._mzxGetSharePrefs?.().list !== false) window._mzxPostActivity({
         type: 'fav',
         itemId: item.id,
@@ -3544,6 +3827,14 @@ border-right: 1px solid rgba(255,255,255,0.06);
       const active = isFav(item.id);
       favBtn.classList.toggle("active", active);
       favBtnText.textContent = active ? "En mi lista" : "Mi lista";
+      const upBtn = document.getElementById("upcoming-fav-btn");
+      if (upBtn) {
+        upBtn.classList.toggle("active", active);
+        upBtn.querySelector("span").textContent = active ? "En mi lista" : "Añadir a mi lista";
+        upBtn.querySelector("svg").innerHTML = active
+          ? '<polyline points="20 6 9 17 4 12"/>'
+          : '<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>';
+      }
       // Update icon: filled plus when active (checkmark), outline plus when not
       const iconSvg = favBtn.querySelector("svg");
       if (active) {
@@ -3582,6 +3873,7 @@ function renderContinueWatching() {
   // Si no hay contenido, ocultar sección
   if (!history.length) {
     cwContainer.innerHTML = "";
+    try { mzxRenderForYou([]); } catch (e) {}
     return;
   }
 
@@ -3608,6 +3900,9 @@ function renderContinueWatching() {
 
   // Activar long-press en las tarjetas recién renderizadas
   attachLongPressToCarousel();
+
+  // Categoría "Para ti" (basada en Continuar Viendo)
+  try { mzxRenderForYou(history); } catch (e) {}
 }
 
 /* ─── MÓDULO: PROGRESO VIA postMessage (iframe streamimdb.ru) ─── */
@@ -4202,6 +4497,152 @@ function attachLongPressToCarousel() {
       }
     });
 
+
+    /* ─── TEMAS + COLOR AMBIENTAL ────────────────────────── */
+    const MZX_THEMES = {
+      esmeralda:{n:"Esmeralda",bg:"#050705"}, oceano:{n:"Océano",bg:"#04070a"}, carmesi:{n:"Carmesí",bg:"#080505"},
+      violeta:{n:"Violeta",bg:"#06050a"}, ambar:{n:"Ámbar",bg:"#080604"}, rosa:{n:"Rosa",bg:"#080508"}, medianoche:{n:"Medianoche",bg:"#050505"}
+    };
+    function mzxApplyTheme(id, persist) {
+      if (!MZX_THEMES[id]) id = "esmeralda";
+      const root = document.documentElement;
+      if (id === "esmeralda") root.removeAttribute("data-theme"); else root.setAttribute("data-theme", id);
+      document.querySelector('meta[name="theme-color"]')?.setAttribute("content", MZX_THEMES[id].bg);
+      if (persist) { try { localStorage.setItem("muzaflix_theme", id); } catch {} }
+      document.querySelectorAll(".cfg-swatch").forEach(b => b.classList.toggle("active", b.dataset.theme === id));
+      const nm = document.getElementById("cfg-theme-name"); if (nm) nm.textContent = MZX_THEMES[id].n;
+    }
+    function mzxAmbientEnabled() { try { return localStorage.getItem("muzaflix_ambient") !== "off"; } catch { return true; } }
+    function mzxSetAmbient(on, persist) {
+      document.body.classList.toggle("amb-on", on);
+      const t = document.getElementById("cfg-ambient-toggle");
+      if (t) { t.classList.toggle("on", on); t.setAttribute("aria-checked", on); }
+      if (persist) { try { localStorage.setItem("muzaflix_ambient", on ? "on" : "off"); } catch {} }
+      if (!on) mzxResetAmbient();
+    }
+
+    const _mzxAmbCache = new Map();
+    let _mzxAmbToken = 0;
+    function mzxResetAmbient() {
+      const bd = document.getElementById("modal-backdrop"), md = document.getElementById("modal");
+      bd?.style.removeProperty("--amb-rgb");
+      md?.style.removeProperty("--modal-bg-eff");
+    }
+    function _rgbToHsl(r,g,b){ r/=255;g/=255;b/=255; const mx=Math.max(r,g,b), mn=Math.min(r,g,b); let h=0,s=0; const l=(mx+mn)/2;
+      if (mx!==mn){ const d=mx-mn; s=l>0.5? d/(2-mx-mn) : d/(mx+mn);
+        h = mx===r ? (g-b)/d+(g<b?6:0) : mx===g ? (b-r)/d+2 : (r-g)/d+4; h/=6; } return [h,s,l]; }
+    function _hslToRgb(h,s,l){ if(s===0){const v=Math.round(l*255);return [v,v,v];}
+      const q=l<0.5?l*(1+s):l+s-l*s, p=2*l-q, f=t=>{t=(t+1)%1; return t<1/6?p+(q-p)*6*t : t<1/2?q : t<2/3?p+(q-p)*(2/3-t)*6 : p;};
+      return [f(h+1/3),f(h),f(h-1/3)].map(v=>Math.round(v*255)); }
+    function _mzxDominant(img) {
+      const S = 40, c = document.createElement("canvas"); c.width = c.height = S;
+      const ctx = c.getContext("2d", { willReadFrequently: true });
+      ctx.drawImage(img, 0, 0, S, S);
+      const d = ctx.getImageData(0, 0, S, S).data, bk = new Map();
+      for (let i = 0; i < d.length; i += 4) {
+        const r=d[i], g=d[i+1], b=d[i+2]; if (d[i+3] < 125) continue;
+        const [,s,l] = _rgbToHsl(r,g,b); if (l < 0.07 || l > 0.93) continue;
+        const key = ((r>>4)<<8) | ((g>>4)<<4) | (b>>4), w = 0.25 + s * 1.5;
+        const e = bk.get(key) || { r:0, g:0, b:0, w:0 };
+        e.r += r*w; e.g += g*w; e.b += b*w; e.w += w; bk.set(key, e);
+      }
+      let best = null; bk.forEach(e => { if (!best || e.w > best.w) best = e; });
+      if (!best) return null;
+      return [best.r/best.w, best.g/best.w, best.b/best.w].map(Math.round);
+    }
+    function _mzxLoadColor(path) {
+      if (_mzxAmbCache.has(path)) return Promise.resolve(_mzxAmbCache.get(path));
+      return new Promise(res => {
+        const im = new Image(); im.crossOrigin = "anonymous";
+        im.onload = () => { let c = null; try { c = _mzxDominant(im); } catch {} _mzxAmbCache.set(path, c); res(c); };
+        im.onerror = () => res(null);
+        im.src = "https://image.tmdb.org/t/p/w154" + path;
+      });
+    }
+    async function mzxApplyAmbient(item) {
+      const token = ++_mzxAmbToken;
+      mzxResetAmbient();
+      if (!mzxAmbientEnabled()) return;
+      const path = item.poster_path || item.backdrop_path;
+      if (!path) return;
+      const rgb = await _mzxLoadColor(path);
+      if (token !== _mzxAmbToken || !rgb) return;
+      // Color de brillo: conserva el tono del póster pero con saturación/luminosidad cómodas
+      let [h,s,l] = _rgbToHsl(...rgb);
+      if (s > 0.10) s = Math.min(1, Math.max(s, 0.45));
+      l = Math.min(0.62, Math.max(0.42, l));
+      const glow = _hslToRgb(h, s, l);
+      // Fondo del modal: el color base del tema con un velo del color del póster
+      const base = getComputedStyle(document.documentElement).getPropertyValue("--modal-bg").trim() || "#0e0e0e";
+      const bh = base.replace("#",""), br = [0,2,4].map(i => parseInt(bh.substr(i,2),16));
+      const dark = _hslToRgb(h, Math.min(s, 0.55), 0.13);
+      const tint = br.map((v,i) => Math.round(v*0.45 + dark[i]*0.55));
+      document.getElementById("modal-backdrop").style.setProperty("--amb-rgb", glow.join(","));
+      document.getElementById("modal").style.setProperty("--modal-bg-eff", `rgb(${tint.join(",")})`);
+    }
+
+    // Inicializa selector de temas y toggle
+    (function mzxInitAppearance() {
+      const saved = (() => { try { return localStorage.getItem("muzaflix_theme"); } catch { return null; } })();
+      mzxApplyTheme(saved || "esmeralda", false);
+      mzxSetAmbient(mzxAmbientEnabled(), false);
+      document.querySelectorAll(".cfg-swatch").forEach(b => b.addEventListener("click", () => mzxApplyTheme(b.dataset.theme, true)));
+      const tg = document.getElementById("cfg-theme-toggle"), grid = document.getElementById("cfg-theme-grid");
+      const flip = () => { const o = grid.classList.toggle("open"); tg.setAttribute("aria-expanded", o); };
+      tg?.addEventListener("click", flip);
+      tg?.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(); } });
+      document.getElementById("cfg-ambient-toggle")?.addEventListener("click", () => mzxSetAmbient(!mzxAmbientEnabled(), true));
+    })();
+
+    /* ─── TOAST ─── */
+    window.mzxToast = function ({ title, body, actionLabel, onAction, ms = 7000 } = {}) {
+      let box = document.getElementById("mzx-toast");
+      if (!box) { box = document.createElement("div"); box.id = "mzx-toast"; document.body.appendChild(box); }
+      clearTimeout(box._t);
+      box.innerHTML = '<div class="t-txt"><div class="t-title"></div><div class="t-body"></div></div><button type="button" class="t-act"></button><button type="button" class="t-x" aria-label="Cerrar">✕</button>';
+      box.querySelector(".t-title").textContent = title || "";
+      box.querySelector(".t-body").textContent = body || "";
+      const act = box.querySelector(".t-act");
+      if (actionLabel && onAction) { act.textContent = actionLabel; act.onclick = () => { box.classList.remove("show"); try { onAction(); } catch (e) {} }; }
+      else act.style.display = "none";
+      box.querySelector(".t-x").onclick = () => box.classList.remove("show");
+      requestAnimationFrame(() => box.classList.add("show"));
+      box._t = setTimeout(() => box.classList.remove("show"), ms);
+    };
+
+    /* ─── MODAL: títulos aún no estrenados ─── */
+    function _mzxUpcomingMs(item) {
+      const d = item._type === "tv" ? item.first_air_date : item.release_date;
+      if (!d) return 0;
+      const ms = _mzxReleaseMs(d);
+      return ms > Date.now() ? ms : 0;
+    }
+    function _mzxTickUpcoming() {
+      const panel = document.getElementById("upcoming-panel");
+      if (!panel || !modal.classList.contains("is-upcoming") || !backdrop.classList.contains("open")) {
+        clearInterval(window._mzxUpTimer); window._mzxUpTimer = null; return;
+      }
+      const diff = window._mzxUpTarget - Date.now();
+      if (diff <= 0) { panel.classList.add("is-live"); document.getElementById("up-live").textContent = "¡Estreno hoy!"; return; }
+      panel.classList.remove("is-live");
+      const t = Math.floor(diff / 1000);
+      const v = [Math.floor(t / 86400), Math.floor(t % 86400 / 3600), Math.floor(t % 3600 / 60), t % 60];
+      panel.querySelectorAll(".up-cd b").forEach((el, i) => {
+        const txt = i === 0 ? String(v[i]) : String(v[i]).padStart(2, "0");
+        if (el.textContent !== txt) el.textContent = txt;
+      });
+    }
+    function mzxSetUpcoming(ms) {
+      clearInterval(window._mzxUpTimer); window._mzxUpTimer = null;
+      modal.classList.toggle("is-upcoming", !!ms);
+      if (!ms) return;
+      window._mzxUpTarget = ms;
+      const txt = new Intl.DateTimeFormat("es-AR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date(ms));
+      document.getElementById("up-date").textContent = "Estreno: " + txt.charAt(0).toUpperCase() + txt.slice(1);
+      _mzxTickUpcoming();
+      window._mzxUpTimer = setInterval(_mzxTickUpcoming, 1000);
+    }
+
     /* ─── ABRIR MODAL ────────────────────────────────────── */
     async function openModal(item) {
       currentItem = item;
@@ -4215,6 +4656,7 @@ function attachLongPressToCarousel() {
       document.getElementById("modal-title").textContent     = title;
       document.getElementById("modal-overview").textContent  = item.overview || "Sin sinopsis disponible.";
       document.getElementById("modal-backdrop-img").src      = item.backdrop_path ? `${IMG_LG}${item.backdrop_path}` : "";
+      mzxApplyAmbient(item);
 
       // New meta row
       const metaRow = document.getElementById("modal-meta-row");
@@ -4234,6 +4676,15 @@ function attachLongPressToCarousel() {
       // Reset overview expanded state
       document.getElementById("modal-overview").classList.remove("expanded");
 
+      // Modal horizontal (desktop): volver arriba al abrir otro título
+      if (window.innerWidth >= 1000) modal.scrollTop = 0;
+
+      // Logo sobre el banner (se muestra solo en desktop)
+      const logoEl = document.getElementById("modal-logo");
+      logoEl.removeAttribute("src");
+      logoEl.alt = title;
+      modal.classList.remove("has-logo");
+
       // Reset sections
       document.getElementById("modal-cast-section").style.display = "none";
       document.getElementById("modal-similar-section").style.display = "none";
@@ -4243,6 +4694,7 @@ function attachLongPressToCarousel() {
 
       // Reset player
       movieFrame.src = "";
+      mzxSetUpcoming(_mzxUpcomingMs({ ...item, _type: currentType })); // aún no estrenado → sin reproductor
       tvSelectors.classList.remove("visible");
       currentImdbId  = null;
       currentSeasons = 1;
@@ -4250,7 +4702,7 @@ function attachLongPressToCarousel() {
 
       // Recordar el último servidor usado para este título (si lo hay)
       const rememberedServer = getProgress(item.id)?.server;
-      const SERVERS_VALIDOS = ["cinesrc", "vidlink"]; // , "multiembed", "vidsrc", "autoembed" (DESACTIVADOS)
+      const SERVERS_VALIDOS = ["cinesrc", "vidlink", "myembed"]; // , "multiembed", "vidsrc", "autoembed" (DESACTIVADOS)
       currentServer = SERVERS_VALIDOS.includes(rememberedServer) ? rememberedServer : "cinesrc";
       document.querySelectorAll(".server-btn").forEach(b => {
         b.classList.toggle("active", b.dataset.server === currentServer);
@@ -4268,9 +4720,19 @@ function attachLongPressToCarousel() {
       // Fetch detalle para obtener imdb_id, runtime, cast, similar
       try {
         const resDetail = await fetch(
-          `${API_BASE}/${currentType}/${item.id}?api_key=${API_KEY}&language=es-MX&append_to_response=credits,similar`
+          `${API_BASE}/${currentType}/${item.id}?api_key=${API_KEY}&language=es-MX&append_to_response=credits,similar,images&include_image_language=es,en,null`
         );
         const detail = await resDetail.json();
+
+        // Logo del título (prioridad: español → inglés → el primero disponible)
+        try {
+          const logos = detail.images?.logos || [];
+          const best = logos.find(l => l.iso_639_1 === "es") || logos.find(l => l.iso_639_1 === "en") || logos[0];
+          if (best?.file_path && currentItem && currentItem.id === item.id) {
+            logoEl.onload = () => modal.classList.add("has-logo");
+            logoEl.src = `${IMG_BASE}${best.file_path}`;
+          }
+        } catch (_) {}
 
         // Runtime
         const rtEl = document.getElementById("modal-runtime");
@@ -4310,7 +4772,7 @@ function attachLongPressToCarousel() {
         }
 
         // Similar
-        const similar = detail.similar?.results?.slice(0, 9) || [];
+        const similar = detail.similar?.results?.slice(0, window.innerWidth >= 1000 ? 12 : 9) || [];
         if (similar.length) {
           const simSection = document.getElementById("modal-similar-section");
           simSection.style.display = "";
@@ -4331,6 +4793,14 @@ function attachLongPressToCarousel() {
             simGrid.appendChild(card);
           });
         }
+
+        // Si el item no traía fecha (o cambió), confirmamos con el detalle
+        if (currentItem && currentItem.id === item.id && !modal.classList.contains("is-upcoming")) {
+          const dd = currentType === "tv" ? detail.first_air_date : detail.release_date;
+          const ms = dd ? _mzxReleaseMs(dd) : 0;
+          if (ms > Date.now()) mzxSetUpcoming(ms);
+        }
+        if (modal.classList.contains("is-upcoming")) return; // no cargar reproductor ni episodios
 
         if (currentType === "movie") {
           currentImdbId = detail.imdb_id || null;
@@ -4663,6 +5133,10 @@ nextBtn?.addEventListener("click", goToNextEpisode);
 nextEpMiniBtn?.addEventListener("click", goToNextEpisode);
     /* ─── FAVORITOS ──────────────────────────────────────── */
     favBtn.addEventListener("click", () => {
+      if (!currentItem) return;
+      toggleFav(currentItem);
+    });
+    document.getElementById("upcoming-fav-btn")?.addEventListener("click", () => {
       if (!currentItem) return;
       toggleFav(currentItem);
     });
@@ -5269,7 +5743,7 @@ async function loadHeroFeatured() {
     // RESPALDO POR SI TODO FALLA
     const hero = document.getElementById("hero-featured");
     if (hero) {
-      hero.style.backgroundImage = "linear-gradient(135deg, #070505 0%, #110d0d 100%)";
+      hero.style.backgroundImage = "linear-gradient(135deg, var(--bg) 0%, var(--surface) 100%)";
       hero.style.backgroundSize = "cover";
       hero.style.backgroundPosition = "center center";
     }
@@ -6033,12 +6507,9 @@ initProfiles();
       _carouselLazyObserver.disconnect(); // limpia observaciones de una carga anterior (ej: cambio de filtro)
       container.innerHTML = "";
       const rows = _pickRows(typeFilter, 32);
-      // 🎄 Fila fija de Navidad (palabra clave "christmas" de TMDB) arriba de todo
-      const _xmasTv = typeFilter === "tv";
-      rows.unshift({ label: "🎄 Especial Navidad", endpoint: _xmasTv ? "/discover/tv" : "/discover/movie", type: _xmasTv ? "tv" : "movie", extra: "&with_keywords=207317&sort_by=popularity.desc", xmas: true });
       rows.forEach((row, idx) => {
         const sec = document.createElement("div");
-        sec.className = row.xmas ? "section section-xmas" : "section";
+        sec.className = "section";
         const carouselId = `dyn-carousel-${idx}`;
         sec.innerHTML = `
           <div class="section-title">${row.label}<button class="see-more-btn" onclick="openCatalogView('${row.label.replace(/'/g,"\\'")}','${row.endpoint}','${row.type}','${row.extra}')">VER MÁS</button></div>
@@ -6078,11 +6549,132 @@ initProfiles();
     }
     document.getElementById("easter-egg-card")?.addEventListener("click", handleEasterEggClick);
 
+
+    /* ─── "PARA TI": recomendaciones a partir de Continuar Viendo ─── */
+    window._mzxFYSig = window._mzxFYSig || "";
+    window._mzxFYToken = window._mzxFYToken || 0;
+    async function mzxRenderForYou(history) {
+      const box = document.getElementById("mzx-foryou-container");
+      if (!box) return;
+      if (!history || !history.length) { box.innerHTML = ""; window._mzxFYSig = ""; return; }
+
+      // Semillas: lo último que viste, sin repetir
+      const seeds = [], seen = new Set();
+      for (const it of history.slice().reverse()) {
+        const k = (it._type || "movie") + ":" + it.id;
+        if (seen.has(k)) continue; seen.add(k); seeds.push(it);
+        if (seeds.length >= 4) break;
+      }
+      const sig = profileKey("fy") + "|" + seeds.map(x => (x._type || "movie") + ":" + x.id).join(",");
+      if (sig === window._mzxFYSig && box.childElementCount) return; // nada cambió: no recargar
+      window._mzxFYSig = sig;
+      const token = ++window._mzxFYToken;
+
+      const watched = new Set(history.map(h => (h._type || "movie") + ":" + h.id));
+      const score = new Map();
+      await Promise.all(seeds.map(async (seed, idx) => {
+        const type = seed._type === "tv" ? "tv" : "movie";
+        try {
+          let res = await fetch(`${API_BASE}/${type}/${seed.id}/recommendations?api_key=${API_KEY}&language=es-MX`).then(r => r.json());
+          let list = res.results || [];
+          if (!list.length) {
+            res = await fetch(`${API_BASE}/${type}/${seed.id}/similar?api_key=${API_KEY}&language=es-MX`).then(r => r.json());
+            list = res.results || [];
+          }
+          const w = seeds.length - idx; // lo más reciente pesa más
+          list.forEach((m, pos) => {
+            if (!m.poster_path) return;
+            const key = type + ":" + m.id;
+            if (watched.has(key)) return;
+            const e = score.get(key) || { m: { ...m, _type: type }, sc: 0 };
+            e.sc += w * 2 + (m.vote_average || 0) / 10 + (20 - pos) / 40; // aparece en varias semillas = sube
+            score.set(key, e);
+          });
+        } catch (err) {}
+      }));
+      if (token !== window._mzxFYToken) return;
+
+      const items = [...score.values()].sort((a, b) => b.sc - a.sc).slice(0, 20).map(e => e.m);
+      if (!items.length) { box.innerHTML = ""; return; }
+
+      const first = seeds[0].title || seeds[0].name || "";
+      const why = "Porque viste " + first + (seeds.length > 1 ? ` y ${seeds.length - 1} más` : "");
+      box.innerHTML = `<div class="section-title">Para ti<span class="mzx-why" id="mzx-fy-why"></span></div><div class="carousel" id="mzx-fy-carousel"></div>`;
+      document.getElementById("mzx-fy-why").textContent = why;
+      const car = document.getElementById("mzx-fy-carousel");
+      items.forEach((m, i) => car.appendChild(buildCard(m, i)));
+    }
+
+    /* ─── PRÓXIMOS ESTRENOS con cronómetro ─── */
+    function _mzxYMD(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+    function _mzxReleaseMs(str) { const [y, m, d] = str.split("-").map(Number); return new Date(y, m - 1, d, 0, 0, 0).getTime(); }
+    function _mzxTickSoon() {
+      if (document.hidden) return;
+      const now = Date.now();
+      document.querySelectorAll("#mzx-soon-container .soon-card").forEach(card => {
+        const diff = card._rel - now;
+        if (diff <= 0) {
+          card.classList.add("is-live");
+          card._live.textContent = diff > -86400000 ? "¡ESTRENO HOY!" : "¡YA DISPONIBLE!";
+          return;
+        }
+        const t = Math.floor(diff / 1000);
+        const v = [Math.floor(t / 86400), Math.floor(t % 86400 / 3600), Math.floor(t % 3600 / 60), t % 60];
+        card._b.forEach((el, i) => { const txt = i === 0 ? String(v[i]) : String(v[i]).padStart(2, "0"); if (el.textContent !== txt) el.textContent = txt; });
+      });
+    }
+    async function mzxLoadSoon() {
+      const box = document.getElementById("mzx-soon-container");
+      if (!box) return;
+      const today = new Date(), end = new Date(Date.now() + 150 * 86400000);
+      const q = `&primary_release_date.gte=${_mzxYMD(today)}&primary_release_date.lte=${_mzxYMD(end)}&sort_by=popularity.desc`;
+      const qtv = `&first_air_date.gte=${_mzxYMD(today)}&first_air_date.lte=${_mzxYMD(end)}&sort_by=popularity.desc`;
+      try {
+        const [m1, m2, tv] = await Promise.all([
+          fetch(`${API_BASE}/discover/movie?api_key=${API_KEY}&language=es-MX${q}&page=1`).then(r => r.json()),
+          fetch(`${API_BASE}/discover/movie?api_key=${API_KEY}&language=es-MX${q}&page=2`).then(r => r.json()),
+          fetch(`${API_BASE}/discover/tv?api_key=${API_KEY}&language=es-MX${qtv}&page=1`).then(r => r.json()),
+        ]);
+        const movies = [...(m1.results || []), ...(m2.results || [])].filter(m => m.poster_path && m.release_date).slice(0, 14).map(m => ({ ...m, _type: "movie", _rel: m.release_date }));
+        const shows  = (tv.results || []).filter(m => m.poster_path && m.first_air_date).slice(0, 6).map(m => ({ ...m, _type: "tv", _rel: m.first_air_date }));
+        const items = [...movies, ...shows].sort((a, b) => _mzxReleaseMs(a._rel) - _mzxReleaseMs(b._rel)).slice(0, 18);
+        if (!items.length) { box.innerHTML = ""; return; }
+
+        box.innerHTML = `<div class="section-title">Próximos estrenos</div><div class="carousel" id="mzx-soon-carousel"></div>`;
+        const car = document.getElementById("mzx-soon-carousel");
+        const fmt = new Intl.DateTimeFormat("es-AR", { day: "numeric", month: "short" });
+        items.forEach(m => {
+          const rel = _mzxReleaseMs(m._rel), title = m.title || m.name || "Sin título";
+          const card = document.createElement("div");
+          card.className = "soon-card";
+          card.innerHTML = `
+            <div class="soon-poster"><img loading="lazy" alt=""><span class="soon-date"></span>${m._type === "tv" ? '<span class="soon-tv">SERIE</span>' : ""}
+              <div class="soon-cd">
+                <div class="u"><b>0</b><i>días</i></div><div class="u"><b>00</b><i>hs</i></div>
+                <div class="u"><b>00</b><i>min</i></div><div class="u"><b>00</b><i>seg</i></div>
+              </div>
+              <div class="soon-live"></div>
+            </div>
+            <div class="soon-title"></div>`;
+          card.querySelector("img").src = `${IMG_BASE}${m.poster_path}`;
+          card.querySelector("img").alt = title;
+          card.querySelector(".soon-date").textContent = fmt.format(new Date(rel)).replace(".", "").toUpperCase();
+          card.querySelector(".soon-title").textContent = title;
+          card._rel = rel; card._b = [...card.querySelectorAll(".soon-cd b")]; card._live = card.querySelector(".soon-live");
+          card.addEventListener("click", () => openModal(m));
+          car.appendChild(card);
+        });
+        _mzxTickSoon();
+        if (!window._mzxSoonTimer) window._mzxSoonTimer = setInterval(_mzxTickSoon, 1000);
+      } catch (err) { box.innerHTML = ""; }
+    }
+
     async function init() {
       renderFavs();
       renderContinueWatching();
       initProviderFilter();
       loadCarousel("carousel-popular", "/movie/popular", "movie", "", "Populares Ahora");
+      mzxLoadSoon();
       loadDynamicRows();
       // El deep-link se procesa desde initProfiles(), después de que exista un perfil.
       // Si el hash cambia manualmente, también intentamos abrirlo.
@@ -7562,7 +8154,7 @@ switchProfileBtn?.addEventListener("click", (e) => {
         } else if (explorarGenreId || explorarProviderId) {
           // Por categoría y/o plataforma: combinamos películas y series
           explorarLabel.textContent = labelParts.join(' · ');
-          const genreParam = !explorarGenreId ? '' : (String(explorarGenreId).startsWith('kw:') ? `&with_keywords=${String(explorarGenreId).slice(3)}` : `&with_genres=${explorarGenreId}`);
+          const genreParam = explorarGenreId ? `&with_genres=${explorarGenreId}` : '';
           try {
             const [rM, rT] = await Promise.all([
               fetch(`${API_BASE}/discover/movie?api_key=${API_KEY}&language=es-MX${genreParam}${providerParam}&sort_by=popularity.desc&page=${explorarPage}`).then(r=>r.json()),
@@ -7657,6 +8249,7 @@ switchProfileBtn?.addEventListener("click", (e) => {
         if (e.touches.length !== 1) return;
         if (!backdropEl.classList.contains('open')) return;
         if (modalEl.classList.contains('forced-fullscreen')) return;
+        if (window.innerWidth >= 1000) return;                      // modal horizontal: sin gesto de swipe
         if (modalEl.scrollTop > 0) return;                          // solo desde arriba del todo
         if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
         const t = e.touches[0];
@@ -7735,7 +8328,7 @@ switchProfileBtn?.addEventListener("click", (e) => {
         el.style.top  = y + 'px';
         const path = 'M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z';
         el.innerHTML = added
-          ? `<svg viewBox="0 0 24 24" fill="#ff2d3d" stroke="#ff2d3d" stroke-width="1.5" stroke-linejoin="round"><path d="${path}"/></svg><span>Añadido a Mi lista</span>`
+          ? `<svg viewBox="0 0 24 24" style="fill:var(--accent);stroke:var(--accent)" stroke-width="1.5" stroke-linejoin="round"><path d="${path}"/></svg><span>Añadido a Mi lista</span>`
           : `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"><path d="${path}"/></svg><span>Quitado de Mi lista</span>`;
         document.body.appendChild(el);
         setTimeout(() => el.remove(), 1000);
@@ -7801,8 +8394,451 @@ switchProfileBtn?.addEventListener("click", (e) => {
   </script>
 
   <!-- ═══════════ MODAL MIGRACIÓN DE PERFILES ═══════════ -->
-  <div id="mzx-migrate-modal" style="display:none;position:fixed;inset:0;z-index:200000;background:rgba(7,5,5,0.88);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);align-items:center;justify-content:center;padding:16px;">
-    <div style="width:100%;max-width:400px;background:#110d0d;border:1px solid var(--glass-border);border-radius:20px;padding:32px 24px 28px;box-shadow:0 0 80px rgba(var(--accent-rgb),0.08),0 40px 80px rgba(0,0,0,0.6);">
+    <!-- ═══════════ MODO GRUPO (Party) ═══════════ -->
+  <style>
+    #party-panel{display:none;margin:12px 18px 6px;border:1px solid var(--glass-border);border-radius:14px;background:rgba(255,255,255,0.03);overflow:hidden}
+    #party-panel.on{display:block}
+    .pp-head{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid rgba(255,255,255,0.06);flex-wrap:wrap}
+    .pp-live{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent);animation:heroGlowPulse 2s ease-in-out infinite;flex-shrink:0}
+    .pp-title{font-family:'Bebas Neue',sans-serif;letter-spacing:2px;font-size:1.05rem;color:#fff;white-space:nowrap}
+    .pp-title b{color:var(--accent);font-weight:400;margin-left:6px;letter-spacing:3px}
+    .pp-members{display:flex;align-items:center;flex:1;min-width:90px}
+    .pp-av{width:26px;height:26px;border-radius:50%;object-fit:cover;border:2px solid var(--modal-bg-eff,var(--modal-bg));margin-left:-8px;background:#222}
+    .pp-av:first-child{margin-left:0}
+    .pp-count{font-size:0.7rem;color:var(--muted);margin-left:8px;white-space:nowrap}
+    .pp-actions{display:flex;gap:6px}
+    .pp-btn{background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.14);color:#fff;border-radius:8px;padding:6px 10px;font:500 0.75rem 'DM Sans',sans-serif;cursor:pointer;transition:background .2s}
+    .pp-btn:hover{background:rgba(255,255,255,0.16)}
+    .pp-btn.leave{color:#ff7b7b;border-color:rgba(255,90,90,0.35)}
+    .pp-chat{height:210px;overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:8px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,0.18) transparent}
+    .pp-msg{display:flex;gap:8px;align-items:flex-start}
+    .pp-msg img{width:24px;height:24px;border-radius:50%;object-fit:cover;flex-shrink:0;margin-top:2px;background:#222}
+    .pp-msg .b{background:rgba(255,255,255,0.06);border-radius:12px;border-top-left-radius:3px;padding:6px 10px;font-size:0.82rem;color:#e8f2e8;max-width:calc(100% - 40px);word-break:break-word;line-height:1.4}
+    .pp-msg .n{font-size:0.66rem;color:var(--accent);font-weight:600;display:block;margin-bottom:1px}
+    .pp-msg.me{flex-direction:row-reverse}
+    .pp-msg.me .b{background:rgba(var(--accent-rgb),0.14);border-top-left-radius:12px;border-top-right-radius:3px}
+    .pp-sys{text-align:center;font-size:0.7rem;color:var(--muted)}
+    .pp-react{display:flex;gap:6px;padding:8px 12px;overflow-x:auto;border-top:1px solid rgba(255,255,255,0.06);scrollbar-width:none}
+    .pp-react::-webkit-scrollbar{display:none}
+    .pp-react button{font-size:1.25rem;line-height:1;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:999px;width:40px;height:40px;flex-shrink:0;cursor:pointer;transition:transform .12s,background .2s}
+    .pp-react button:hover{background:rgba(255,255,255,0.12)}
+    .pp-react button:active{transform:scale(0.82)}
+    .pp-form{display:flex;gap:8px;padding:0 12px 12px}
+    .pp-form input{flex:1;min-width:0;background:rgba(255,255,255,0.06);border:1px solid var(--border);border-radius:10px;padding:10px 12px;color:var(--text);font-size:16px;font-family:'DM Sans',sans-serif;outline:none}
+    .pp-form input:focus{border-color:var(--accent)}
+    .pp-form button{background:var(--accent);color:#000;border:none;border-radius:10px;padding:0 16px;font-weight:700;font-family:'DM Sans',sans-serif;cursor:pointer}
+    #party-reactions{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:14}
+    .pr-float{position:absolute;bottom:10px;display:flex;flex-direction:column;align-items:center;gap:2px;will-change:transform,opacity}
+    .pr-float .e{font-size:2.2rem;line-height:1;filter:drop-shadow(0 2px 6px rgba(0,0,0,0.6))}
+    .pr-float .n{font-size:0.6rem;color:#fff;background:rgba(0,0,0,0.55);padding:1px 6px;border-radius:999px;max-width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    #modal.is-upcoming #party-btn,#modal.is-upcoming #party-panel{display:none !important}
+    #modal.forced-fullscreen #party-panel{display:none !important}
+  </style>
+  <script>
+  (function () {
+    'use strict';
+    const $ = (id) => document.getElementById(id);
+    const P = () => window._mzxParty;
+    const PENDING = 'muzaflix_pending_party';
+    const EMOJIS = ['❤️', '😂', '😱', '😭', '👏', '🔥', '😮', '🤯'];
+    const CS = 'https://cinesrc.st';
+    let party = null, opening = false, joining = false;
+
+    const toast = (title, body, actionLabel, onAction) => {
+      if (window.mzxToast) window.mzxToast({ title, body, actionLabel, onAction });
+      else alert(title + (body ? '\n' + body : ''));
+    };
+
+    // ── Link de invitación: ?party=CODIGO ──
+    (function captureFromUrl() {
+      try {
+        const u = new URL(location.href);
+        const c = u.searchParams.get('party');
+        if (c && /^[A-Za-z0-9]{4,12}$/.test(c)) {
+          localStorage.setItem(PENDING, c.toUpperCase());
+          u.searchParams.delete('party');
+          history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+        }
+      } catch (e) {}
+    })();
+
+    function getSelf() {
+      const uid = window._mzxCurrentUid;
+      const name = localStorage.getItem('muzaflix_current_profile');
+      if (!uid || !name) return null;
+      let avatar = null;
+      try { const p = getProfiles().find((x) => x.name === name); avatar = p && p.avatar || null; } catch (e) {}
+      if (!avatar) avatar = 'https://api.dicebear.com/7.x/bottts/svg?seed=' + encodeURIComponent(name);
+      return { uid, name, avatar, key: (uid + '_' + name).replace(/[^A-Za-z0-9_-]/g, '_') };
+    }
+
+    function genCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      const a = new Uint32Array(6); crypto.getRandomValues(a);
+      return Array.from(a, (n) => chars[n % chars.length]).join('');
+    }
+
+    function cmd(command, args) {
+      try { $('movie-frame').contentWindow.postMessage({ type: 'cinesrc:command', command, args: args || [] }, CS); } catch (e) {}
+    }
+
+    // ── Estado local del reproductor → sala ──
+    function pushState() {
+      if (!party) return;
+      party.pend = { t: null, p: null };
+      cmd('getCurrentTime');
+      cmd('getPaused');
+    }
+    function flushPend() {
+      const pe = party && party.pend;
+      if (!pe || pe.t == null || pe.p == null) return;
+      party.pend = null;
+      P().update(party.code, { state: { playing: !pe.p, time: pe.t, ts: Date.now(), by: party.sid } }).catch(() => {});
+    }
+    function localChange() {
+      if (!party || !party.ready || Date.now() < party.applyUntil) return;
+      clearTimeout(party.dbT);
+      party.dbT = setTimeout(pushState, 250);
+    }
+
+    // ── Estado de la sala → reproductor local ──
+    function applyState(st, force) {
+      if (!party || !st) return;
+      if (!force && st.by === party.sid) return;
+      party.lastRemote = st;
+      if (!party.ready) return;
+      const lat = st.playing ? Math.min(3, Math.max(0, (Date.now() - (st.ts || Date.now())) / 1000)) : 0;
+      const target = Number(st.time || 0) + lat;
+      party.applyUntil = Date.now() + 1500;
+      const drift = Math.abs(party.curTime - target);
+      if (drift > (st.playing ? 2.5 : 0.7) || force) cmd('seek', [target]);
+      if (st.playing && (party.paused || force)) cmd('play');
+      if (!st.playing && (!party.paused || force)) cmd('pause');
+    }
+
+    function onReady() {
+      if (!party) return;
+      party.ready = true;
+      clearTimeout(party.rdyT);
+      party.applyUntil = Date.now() + 3000;
+      cmd('getPaused'); cmd('getCurrentTime');
+      if (party.lastRemote) applyState(party.lastRemote, true);
+      else if (party.isHost) setTimeout(pushState, 1200);
+    }
+    function scheduleReadyFallback() {
+      if (!party) return;
+      clearTimeout(party.rdyT);
+      party.rdyT = setTimeout(() => { if (party && !party.ready) onReady(); }, 9000);
+    }
+
+    window.addEventListener('message', (ev) => {
+      try { if (!new URL(ev.origin).hostname.endsWith('cinesrc.st')) return; } catch (e) { return; }
+      const d = ev.data;
+      if (!d || !d.type || !party) return;
+      switch (d.type) {
+        case 'cinesrc:ready': onReady(); break;
+        case 'cinesrc:timeupdate': party.curTime = Number(d.currentTime) || 0; break;
+        case 'cinesrc:play': party.paused = false; localChange(); break;
+        case 'cinesrc:pause': party.paused = true; localChange(); break;
+        case 'cinesrc:seeked': party.curTime = Number(d.currentTime) || 0; localChange(); break;
+        case 'cinesrc:response':
+          if (d.command === 'getCurrentTime') { party.curTime = Number(d.result) || 0; if (party.pend) party.pend.t = party.curTime; }
+          else if (d.command === 'getPaused') { party.paused = !!d.result; if (party.pend) party.pend.p = party.paused; }
+          flushPend();
+          break;
+        case 'cinesrc:nextepisode':
+          if (d.internalNavigation) {
+            const s = Number(d.season), e = Number(d.episode);
+            party.ready = false; scheduleReadyFallback();
+            if (s && e && (s !== party.epS || e !== party.epE)) {
+              party.epS = s; party.epE = e; party.lastRemote = null;
+              P().update(party.code, { season: s, episode: e, state: { playing: true, time: 0, ts: Date.now(), by: party.sid } }).catch(() => {});
+            }
+          }
+          break;
+      }
+    });
+
+    // ── Cambio de episodio hecho desde nuestra UI ──
+    const origLoadTV = window.loadTVEpisode;
+    window.loadTVEpisode = function () {
+      const r = origLoadTV.apply(this, arguments);
+      if (party) {
+        party.ready = false; party.lastRemote = party.remoteEp ? party.lastRemote : null;
+        scheduleReadyFallback();
+        if (!party.remoteEp) {
+          const s = Number(currentSeason), e = Number(currentEpisode);
+          if (s !== party.epS || e !== party.epE) {
+            party.epS = s; party.epE = e;
+            P().update(party.code, { season: s, episode: e, state: { playing: true, time: 0, ts: Date.now(), by: party.sid } }).catch(() => {});
+          }
+        }
+      }
+      return r;
+    };
+    function remoteEpisode(s, e) {
+      party.remoteEp = true;
+      try { selSeason.value = s; selEpisode.value = e; } catch (err) {}
+      try { window.loadTVEpisode(s, e); } finally { party.remoteEp = false; }
+    }
+
+    // ── Solo Servidor 1 en grupo (es el único con control remoto) ──
+    const origSelectServer = window.selectServer;
+    window.selectServer = function (server) {
+      if (party && server !== 'cinesrc') { toast('Solo Servidor 1', 'El modo grupo necesita el Servidor 1 para mantener a todos sincronizados.'); return; }
+      return origSelectServer.apply(this, arguments);
+    };
+
+    // ── UI ──
+    function setUIActive(on) {
+      $('party-panel').classList.toggle('on', on);
+      $('party-btn').classList.toggle('active', on);
+      $('party-btn-text').textContent = on ? 'En grupo' : 'Ver en grupo';
+      if (!on) { $('pp-chat').innerHTML = ''; $('pp-members').innerHTML = ''; $('party-reactions').innerHTML = ''; }
+    }
+    function renderMembers() {
+      const box = $('pp-members'); if (!box || !party) return;
+      box.innerHTML = '';
+      const now = Date.now();
+      const online = Object.values(party.members || {}).filter((m) => now - (m.lastSeen || 0) < 60000);
+      online.slice(0, 6).forEach((m) => {
+        const im = document.createElement('img');
+        im.className = 'pp-av'; im.src = m.avatar || ''; im.alt = m.name || ''; im.title = m.name || '';
+        box.appendChild(im);
+      });
+      const c = document.createElement('span');
+      c.className = 'pp-count';
+      c.textContent = online.length + (online.length === 1 ? ' conectado' : ' conectados');
+      box.appendChild(c);
+    }
+    function addMsg(m) {
+      const chat = $('pp-chat'); if (!chat || !party) return;
+      const near = chat.scrollHeight - chat.scrollTop - chat.clientHeight < 60;
+      let el, mine = false;
+      if (m.type === 'sys') {
+        el = document.createElement('div'); el.className = 'pp-sys'; el.textContent = m.text || '';
+      } else {
+        mine = m.uid === party.self.uid && m.name === party.self.name;
+        el = document.createElement('div'); el.className = 'pp-msg' + (mine ? ' me' : '');
+        const im = document.createElement('img'); im.src = m.avatar || ''; im.alt = '';
+        const b = document.createElement('div'); b.className = 'b';
+        if (!mine) { const n = document.createElement('span'); n.className = 'n'; n.textContent = m.name || ''; b.appendChild(n); }
+        b.appendChild(document.createTextNode(m.text || ''));
+        el.appendChild(im); el.appendChild(b);
+      }
+      chat.appendChild(el);
+      if (near || mine) chat.scrollTop = chat.scrollHeight;
+    }
+    function floatReaction(emoji, name) {
+      const box = $('party-reactions'); if (!box) return;
+      const el = document.createElement('div');
+      el.className = 'pr-float';
+      el.style.left = (8 + Math.random() * 78) + '%';
+      const e = document.createElement('span'); e.className = 'e'; e.textContent = emoji;
+      const n = document.createElement('span'); n.className = 'n'; n.textContent = name || '';
+      el.appendChild(e); el.appendChild(n);
+      box.appendChild(el);
+      const h = box.clientHeight || 300;
+      const a = el.animate([
+        { transform: 'translateY(0) scale(0.6)', opacity: 0 },
+        { transform: 'translateY(-' + (h * 0.12) + 'px) scale(1.1)', opacity: 1, offset: 0.14 },
+        { transform: 'translateY(-' + (h * 0.8) + 'px) scale(1)', opacity: 0 }
+      ], { duration: 2600, easing: 'ease-out' });
+      a.onfinish = () => el.remove();
+    }
+    function buildReactBar() {
+      const bar = $('pp-react'); if (!bar || bar.childElementCount) return;
+      EMOJIS.forEach((em) => {
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = em;
+        b.addEventListener('click', () => {
+          if (!party) return;
+          const now = Date.now();
+          if (now - (party.lastReact || 0) < 250) return;
+          party.lastReact = now;
+          floatReaction(em, 'Vos');
+          P().sendReaction(party.code, { emoji: em, name: party.self.name, uid: party.self.uid, sid: party.sid, ts: now }).catch(() => {});
+        });
+        bar.appendChild(b);
+      });
+    }
+
+    // ── Entrar / salir ──
+    function enter(code, isHost, data) {
+      const self = getSelf();
+      party = {
+        code, isHost, self, sid: Math.random().toString(36).slice(2, 8),
+        ready: isHost && currentServer === 'cinesrc', paused: true, curTime: 0, applyUntil: 0,
+        lastRemote: null, remoteEp: false, epS: data.season || null, epE: data.episode || null,
+        members: {}, unsubs: [], joinedAt: Date.now(), timers: []
+      };
+      buildReactBar();
+      setUIActive(true);
+      $('pp-code').textContent = code;
+      const onErr = () => {
+        if (party && !party.errShown) {
+          party.errShown = true;
+          toast('Sin permisos en Firestore', 'Revisá las reglas para la colección "parties".');
+        }
+      };
+      party.unsubs.push(P().subscribeDoc(code, onDoc, onErr));
+      party.unsubs.push(P().subscribeMessages(code, (list) => list.forEach(addMsg), onErr));
+      party.unsubs.push(P().subscribeReactions(code, party.joinedAt - 1000, (list) => {
+        list.forEach((r) => { if (r.sid !== party.sid) floatReaction(r.emoji, r.name); });
+      }, onErr));
+      const presence = () => {
+        if (!party) return;
+        P().setMember(code, self.key, { name: self.name, avatar: self.avatar, lastSeen: Date.now() }).catch(() => {});
+        renderMembers();
+      };
+      presence();
+      party.timers.push(setInterval(presence, 20000));
+      party.timers.push(setInterval(() => { if (party && party.isHost && party.ready && !party.paused) pushState(); }, 10000));
+      P().sendMessage(code, { type: 'sys', text: self.name + ' se unió', ts: Date.now() }).catch(() => {});
+      if (currentServer !== 'cinesrc') { party.ready = false; origSelectServer('cinesrc'); }
+      if (!party.ready) scheduleReadyFallback();
+      else if (isHost) setTimeout(pushState, 600);
+    }
+
+    function onDoc(d) {
+      if (!party || !d) return;
+      party.members = d.members || {};
+      renderMembers();
+      if (d.season && d.episode && (d.season !== party.epS || d.episode !== party.epE)) {
+        party.epS = d.season; party.epE = d.episode; party.lastRemote = null;
+        if (Number(currentSeason) !== d.season || Number(currentEpisode) !== d.episode) remoteEpisode(d.season, d.episode);
+      }
+      if (d.state) applyState(d.state);
+    }
+
+    async function leave(silent) {
+      if (!party) return;
+      const p = party; party = null;
+      p.unsubs.forEach((f) => { try { f(); } catch (e) {} });
+      p.timers.forEach(clearInterval);
+      clearTimeout(p.rdyT); clearTimeout(p.dbT);
+      setUIActive(false);
+      if (!silent) toast('Saliste de la sala');
+      try {
+        // Si era la última persona conectada, se borra la sala completa (doc, chat y reacciones)
+        const fresh = await P().get(p.code);
+        const now = Date.now();
+        const others = Object.entries((fresh && fresh.members) || {}).filter(([k, m]) => k !== p.self.key && now - (m.lastSeen || 0) < 60000);
+        if (!others.length) { await P().deleteRoom(p.code); return; }
+        await P().setMember(p.code, p.self.key, null);
+        await P().sendMessage(p.code, { type: 'sys', text: p.self.name + ' salió', ts: Date.now() });
+      } catch (e) {}
+    }
+
+    async function create() {
+      const self = getSelf();
+      if (!self) { toast('Iniciá sesión', 'Necesitás una cuenta y un perfil activo para crear una sala.', 'Entrar', () => { location.href = 'muzaflix-inicio.html'; }); return; }
+      if (!P()) { toast('Todavía cargando', 'Probá de nuevo en un segundo.'); return; }
+      const it = currentItem; if (!it) return;
+      const item = JSON.parse(JSON.stringify({
+        id: it.id, _type: currentType, title: it.title, name: it.name, poster_path: it.poster_path,
+        backdrop_path: it.backdrop_path, overview: it.overview, release_date: it.release_date,
+        first_air_date: it.first_air_date, vote_average: it.vote_average
+      }));
+      const code = genCode();
+      const data = { host: { uid: self.uid, name: self.name, avatar: self.avatar, key: self.key }, item, createdAt: Date.now(),
+        state: { playing: false, time: 0, ts: Date.now(), by: 'init' } };
+      if (currentType === 'tv') { data.season = Number(currentSeason) || 1; data.episode = Number(currentEpisode) || 1; }
+      try { await P().create(code, data); }
+      catch (e) { toast('No se pudo crear la sala', 'Probablemente faltan las reglas de Firestore para "parties".'); return; }
+      enter(code, true, data);
+      invite();
+    }
+
+    function inviteLink() { return location.origin + location.pathname + '?party=' + (party ? party.code : ''); }
+    async function invite() {
+      if (!party) return;
+      const link = inviteLink();
+      const title = (currentItem && (currentItem.title || currentItem.name)) || 'una película';
+      if (navigator.share) {
+        try { await navigator.share({ title: 'Muzaflix', text: 'Mirá "' + title + '" conmigo en Muzaflix', url: link }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+      }
+      try { await navigator.clipboard.writeText(link); toast('Link copiado', 'Mandáselo a quien quieras que se una.'); }
+      catch (e) { prompt('Copiá este link:', link); }
+    }
+
+    async function join(code) {
+      const self = getSelf();
+      if (!self || !P()) return;
+      let data;
+      try { data = await P().get(code); } catch (e) { toast('No se pudo entrar a la sala', 'Revisá tu conexión o las reglas de Firestore.'); return; }
+      if (!data || !data.item) { toast('Esa sala no existe', 'Pedile a tu amigo un link nuevo.'); return; }
+      if (party) await leave(true);
+      opening = true;
+      try {
+        try { persistLastServer(data.item.id, 'cinesrc'); } catch (e) {}
+        const item = data.item; item._type = item._type || 'movie';
+        await window.openModal(item);
+      } finally { opening = false; }
+      if (!$('modal-backdrop').classList.contains('open')) return;
+      enter(code, false, data);
+      if (data.item._type === 'tv' && data.season && (Number(currentSeason) !== data.season || Number(currentEpisode) !== data.episode)) {
+        party.epS = data.season; party.epE = data.episode;
+        remoteEpisode(data.season, data.episode);
+      }
+      toast('Te uniste a la sala', 'Todo lo que pase en el video se sincroniza con el grupo.');
+    }
+
+    // ── Wrappers para salir de la sala al cambiar/cerrar ──
+    const origOpen = window.openModal;
+    window.openModal = function () {
+      if (party && !opening) leave(true);
+      return origOpen.apply(this, arguments);
+    };
+    const origClose = window._doCloseModal;
+    window._doCloseModal = function () {
+      if (party) leave(true);
+      return origClose.apply(this, arguments);
+    };
+
+    // ── Eventos de UI ──
+    $('party-btn').addEventListener('click', () => {
+      if (party) { $('party-panel').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); return; }
+      create();
+    });
+    $('pp-invite').addEventListener('click', invite);
+    $('pp-leave').addEventListener('click', () => leave(false));
+    $('pp-sync').addEventListener('click', async () => {
+      if (!party) return;
+      try {
+        const d = await P().get(party.code);
+        if (d && d.state) { party.ready = true; applyState(d.state, true); toast('Sincronizado', 'Te pusimos al ritmo de la sala.'); }
+      } catch (e) {}
+    });
+    $('pp-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const inp = $('pp-input'); const text = inp.value.trim();
+      if (!text || !party) return;
+      inp.value = '';
+      P().sendMessage(party.code, { type: 'msg', text: text.slice(0, 200), name: party.self.name, avatar: party.self.avatar, uid: party.self.uid, ts: Date.now() }).catch(() => {});
+    });
+
+    // ── Unirse automáticamente desde un link ?party= ──
+    function tryJoinPending() {
+      const code = localStorage.getItem(PENDING);
+      if (!code || joining || party) return;
+      const ps = $('profile-screen');
+      if (ps && getComputedStyle(ps).display !== 'none') return;
+      if (!getSelf() || !P()) return;
+      localStorage.removeItem(PENDING);
+      joining = true;
+      join(code).catch(() => {}).finally(() => { joining = false; });
+    }
+    setInterval(tryJoinPending, 1500);
+    setTimeout(() => {
+      if (localStorage.getItem(PENDING) && !window._mzxCurrentUid) {
+        toast('Te invitaron a una sala', 'Iniciá sesión para unirte.', 'Entrar', () => { location.href = 'muzaflix-inicio.html'; });
+      }
+    }, 6000);
+  })();
+  </script>
+
+  <div id="mzx-migrate-modal" style="display:none;position:fixed;inset:0;z-index:200000;background:rgba(var(--bg-rgb),0.88);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);align-items:center;justify-content:center;padding:16px;">
+    <div style="width:100%;max-width:400px;background:var(--surface);border:1px solid var(--glass-border);border-radius:20px;padding:32px 24px 28px;box-shadow:0 0 80px rgba(var(--accent-rgb),0.08),0 40px 80px rgba(0,0,0,0.6);">
       <div style="font-family:'Bebas Neue',sans-serif;font-size:1.4rem;letter-spacing:2px;color:#fff;margin-bottom:8px;">Perfiles encontrados</div>
       <p style="font-size:0.85rem;color:var(--muted);line-height:1.6;margin-bottom:20px;">Encontramos perfiles guardados en este dispositivo. ¿Querés asociarlos a tu cuenta?</p>
       <div id="mzx-migrate-profiles-list" style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:24px;"></div>
@@ -7824,8 +8860,10 @@ switchProfileBtn?.addEventListener("click", (e) => {
     import { initializeApp }         from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { getAuth, onAuthStateChanged, signOut }
                                      from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-    import { getFirestore, doc, getDoc, setDoc, deleteField, updateDoc, collection, query, where, getDocs, arrayUnion, arrayRemove, runTransaction }
+    import { getFirestore, doc, getDoc, setDoc, deleteField, updateDoc, collection, query, where, getDocs, arrayUnion, arrayRemove, runTransaction, onSnapshot, addDoc, deleteDoc, orderBy, limit }
                                      from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { getMessaging, getToken, deleteToken, isSupported as fcmSupported }
+                                     from "https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js";
 
     const firebaseConfig = {
       apiKey:            "AIzaSyAAJTWaZZtw-EiELVXEp2LkUCMmToBlcEk",
@@ -7846,6 +8884,187 @@ switchProfileBtn?.addEventListener("click", (e) => {
     function userDocRef(uid) {
       return doc(db, "users", uid, "data", "main");
     }
+
+    /* ═══════════ NOTIFICACIONES PUSH (FCM) ═══════════
+       Datos en users/{uid}/data/main → notif: { tokens: [...], prefs: {lista, estrenos, continuar}, sent: {...} } */
+    const MZX_VAPID_KEY = "PEGA_AQUI_TU_CLAVE_VAPID";   // Firebase → Configuración → Cloud Messaging → Certificados web push
+    const MZX_TOKEN_LS  = "mzx_notif_token";
+    const mzxNotif = (() => {
+      let messaging = null, supported = null;
+      const $ = (id) => document.getElementById(id);
+      const hasKey = () => MZX_VAPID_KEY && !MZX_VAPID_KEY.startsWith("PEGA_");
+      const DEFAULTS = { lista: true, estrenos: true, continuar: true };
+
+      async function checkSupport() {
+        if (supported !== null) return supported;
+        try {
+          supported = ("Notification" in window) && ("serviceWorker" in navigator) && ("PushManager" in window) && await fcmSupported();
+        } catch { supported = false; }
+        if (supported) messaging = getMessaging(app);
+        return supported;
+      }
+      async function readPrefs() {
+        try {
+          const snap = await getDoc(userDocRef(auth.currentUser.uid));
+          return { ...DEFAULTS, ...(snap.exists() ? (snap.data().notif?.prefs || {}) : {}) };
+        } catch { return { ...DEFAULTS }; }
+      }
+      async function refreshUI() {
+        const master = $("cfg-notif-master"), status = $("cfg-notif-status"), prefs = $("cfg-notif-prefs");
+        if (!master || !status || !prefs) return;
+        const setMaster = (on, disabled) => {
+          master.classList.toggle("on", on); master.setAttribute("aria-checked", on);
+          master.disabled = !!disabled; master.style.opacity = disabled ? 0.45 : 1;
+        };
+        prefs.style.display = "none";
+        if (!(await checkSupport())) {
+          setMaster(false, true);
+          status.textContent = /iPhone|iPad|iPod/.test(navigator.userAgent)
+            ? "En iPhone, añade Muzaflix a la pantalla de inicio para activarlas"
+            : "Tu navegador no admite notificaciones";
+          return;
+        }
+        if (!hasKey()) { setMaster(false, true); status.textContent = "Falta configurar la clave VAPID en el código"; return; }
+        if (!auth.currentUser) { setMaster(false, true); status.textContent = "Inicia sesión para activar las notificaciones"; return; }
+        if (Notification.permission === "denied") { setMaster(false, true); status.textContent = "Bloqueadas en el navegador. Actívalas en los ajustes del sitio"; return; }
+        const on = Notification.permission === "granted" && !!localStorage.getItem(MZX_TOKEN_LS);
+        setMaster(on, false);
+        status.textContent = on ? "Activadas en este dispositivo" : "Avisos de estrenos y de lo que sigues viendo";
+        if (on) {
+          prefs.style.display = "block";
+          const p = await readPrefs();
+          prefs.querySelectorAll("[data-pref]").forEach((b) => {
+            const v = p[b.dataset.pref] !== false;
+            b.classList.toggle("on", v); b.setAttribute("aria-checked", v);
+          });
+        }
+      }
+      async function saveToken(token, withDefaults) {
+        const ref = userDocRef(auth.currentUser.uid);
+        const notif = { tokens: arrayUnion(token), updatedAt: Date.now() };
+        if (withDefaults) {
+          const snap = await getDoc(ref);
+          if (!(snap.exists() && snap.data().notif?.prefs)) notif.prefs = { ...DEFAULTS };
+        }
+        await setDoc(ref, { notif }, { merge: true });
+        localStorage.setItem(MZX_TOKEN_LS, token);
+      }
+      async function enable() {
+        if (!(await checkSupport()) || !hasKey() || !auth.currentUser) { refreshUI(); return false; }
+        try {
+          const perm = await Notification.requestPermission();
+          if (perm !== "granted") { refreshUI(); return false; }
+          const reg = await navigator.serviceWorker.ready;
+          const token = await getToken(messaging, { vapidKey: MZX_VAPID_KEY, serviceWorkerRegistration: reg });
+          if (!token) throw new Error("FCM no devolvió token");
+          await saveToken(token, true);
+          try { await reg.showNotification("Notificaciones activadas", { body: "Te avisaremos de estrenos y de lo que sigues viendo.", tag: "mzx-welcome" }); } catch {}
+          refreshUI();
+          return true;
+        } catch (e) {
+          console.warn("[Muzaflix] No se pudieron activar las notificaciones:", e);
+          window.mzxToast?.({ title: "No se pudo activar", body: "Revisa la conexión e inténtalo de nuevo." });
+          refreshUI();
+          return false;
+        }
+      }
+      async function disable() {
+        const token = localStorage.getItem(MZX_TOKEN_LS);
+        try { if (token && auth.currentUser) await updateDoc(userDocRef(auth.currentUser.uid), { "notif.tokens": arrayRemove(token) }); } catch {}
+        try { if (messaging) await deleteToken(messaging); } catch {}
+        localStorage.removeItem(MZX_TOKEN_LS);
+        refreshUI();
+      }
+      // Si ya estaban activadas, renueva el token en silencio (los tokens rotan)
+      async function syncToken() {
+        try {
+          if (!auth.currentUser || !hasKey() || !localStorage.getItem(MZX_TOKEN_LS)) return;
+          if (!(await checkSupport()) || Notification.permission !== "granted") return;
+          const reg = await navigator.serviceWorker.ready;
+          const token = await getToken(messaging, { vapidKey: MZX_VAPID_KEY, serviceWorkerRegistration: reg });
+          if (token) await saveToken(token, false);
+        } catch (e) { console.warn("[Muzaflix] syncToken:", e); }
+      }
+      async function setPref(key, val) {
+        if (!auth.currentUser) return;
+        try { await setDoc(userDocRef(auth.currentUser.uid), { notif: { prefs: { [key]: val } } }, { merge: true }); }
+        catch (e) { console.warn("[Muzaflix] No se pudo guardar la preferencia:", e); }
+      }
+      const canOffer = () => supported === true && !!auth.currentUser && hasKey() && Notification.permission === "default";
+
+      // Eventos de la UI
+      $("cfg-notif-master")?.addEventListener("click", async () => {
+        const on = $("cfg-notif-master").classList.contains("on");
+        if (on) await disable(); else await enable();
+      });
+      document.querySelectorAll("#cfg-notif-prefs [data-pref]").forEach((b) => b.addEventListener("click", () => {
+        const v = !b.classList.contains("on");
+        b.classList.toggle("on", v); b.setAttribute("aria-checked", v);
+        setPref(b.dataset.pref, v);
+      }));
+      const scr = $("mbn-ajustes-screen");
+      if (scr) new MutationObserver(() => { if (getComputedStyle(scr).display !== "none") refreshUI(); })
+        .observe(scr, { attributes: true, attributeFilter: ["style", "class"] });
+      onAuthStateChanged(auth, () => { refreshUI(); syncToken(); });
+      checkSupport();
+
+      // Mensajes del service worker (app abierta o toque en una notificación)
+      const openHash = (h) => {
+        if (!h) return;
+        if (location.hash === h) { if (typeof handleDeepLink === "function") handleDeepLink(); }
+        else location.hash = h;
+      };
+      navigator.serviceWorker?.addEventListener("message", (ev) => {
+        const m = ev.data || {};
+        if (m.type === "mzx-open") openHash(m.hash);
+        if (m.type === "mzx-toast") window.mzxToast?.({ title: m.title, body: m.body, actionLabel: m.hash ? "Ver" : "", onAction: () => openHash(m.hash) });
+      });
+
+      return { enable, disable, setPref, refreshUI, canOffer, detachDevice: disable };
+    })();
+    window.mzxNotif = mzxNotif;
+
+    // ── MODO GRUPO: API de salas en tiempo real ───────────────
+    // parties/{code}                → sala (item, season/episode, state, members)
+    // parties/{code}/messages/{id}  → chat
+    // parties/{code}/reactions/{id} → reacciones efímeras
+    window._mzxParty = {
+      async create(code, data) { await setDoc(doc(db, "parties", code), data); },
+      async get(code) { const s = await getDoc(doc(db, "parties", code)); return s.exists() ? s.data() : null; },
+      async update(code, patch) { await setDoc(doc(db, "parties", code), patch, { merge: true }); },
+      async setMember(code, key, obj) {
+        await setDoc(doc(db, "parties", code), { members: { [key]: obj === null ? deleteField() : obj } }, { merge: true });
+      },
+      subscribeDoc(code, cb, onErr) {
+        return onSnapshot(doc(db, "parties", code), (s) => { if (s.exists()) cb(s.data()); }, (e) => { console.warn("[Party] doc:", e); onErr && onErr(e); });
+      },
+      subscribeMessages(code, cb, onErr) {
+        const q = query(collection(db, "parties", code, "messages"), orderBy("ts"), limit(150));
+        return onSnapshot(q, (snap) => {
+          const added = snap.docChanges().filter((c) => c.type === "added").map((c) => ({ id: c.doc.id, ...c.doc.data() }));
+          if (added.length) cb(added);
+        }, (e) => { console.warn("[Party] messages:", e); onErr && onErr(e); });
+      },
+      subscribeReactions(code, since, cb, onErr) {
+        const q = query(collection(db, "parties", code, "reactions"), where("ts", ">", since));
+        return onSnapshot(q, (snap) => {
+          const added = snap.docChanges().filter((c) => c.type === "added").map((c) => c.doc.data());
+          if (added.length) cb(added);
+        }, (e) => { console.warn("[Party] reactions:", e); onErr && onErr(e); });
+      },
+      async deleteRoom(code) {
+        for (const sub of ["messages", "reactions"]) {
+          const snap = await getDocs(collection(db, "parties", code, sub));
+          await Promise.all(snap.docs.map((d) => deleteDoc(d.ref).catch(() => {})));
+        }
+        await deleteDoc(doc(db, "parties", code));
+      },
+      async sendMessage(code, msg) { await addDoc(collection(db, "parties", code, "messages"), msg); },
+      async sendReaction(code, r) {
+        const ref = await addDoc(collection(db, "parties", code, "reactions"), r);
+        setTimeout(() => deleteDoc(ref).catch(() => {}), 10000);
+      }
+    };
 
     // ── Refs auxiliares para Social ───────────────────────────
     function userPublicDocRef(uid) {
@@ -8234,7 +9453,7 @@ switchProfileBtn?.addEventListener("click", (e) => {
       if (!uid) return;
       try {
         await setDoc(userDocRef(uid), {
-          profileData: { [profile]: { continueWatching: arr } }
+          profileData: { [profile]: { continueWatching: arr, cwUpdatedAt: Date.now() } }
         }, { merge: true });
       } catch (e) { console.warn("[Muzaflix] Error al guardar continuar viendo:", e); }
     };
@@ -8333,6 +9552,7 @@ switchProfileBtn?.addEventListener("click", (e) => {
         cfgSignoutBtn.onclick = async () => {
           window._mzxReviewsCache = null;
           window._mzxFavsCache    = null;
+          try { await window.mzxNotif?.detachDevice(); } catch {}
           await signOut(auth);
           if (typeof window.closeAjustes === 'function') window.closeAjustes();
         };
