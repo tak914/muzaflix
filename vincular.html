@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vincular TV · Muzaflix</title>
+<style>
+body{margin:0;background:#060a06;color:#fff;font-family:system-ui,sans-serif;text-align:center}
+main{max-width:340px;margin:auto;padding:48px 20px;display:flex;flex-direction:column;gap:14px}
+input,button{font:inherit;padding:14px;border-radius:8px;border:1px solid #333;background:#111;color:#fff}
+button{background:#00ff66;color:#000;font-weight:700}
+#code{font-size:2.2rem;letter-spacing:4px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>Vincular TV</h1>
+<b id="code"></b>
+<p>Entrá solo si este código es el que ves en <b>tu</b> tele.</p>
+<div id="login" style="display:flex;flex-direction:column;gap:12px">
+<button id="google">Continuar con Google</button>
+<input id="email" type="email" placeholder="Email" autocomplete="email">
+<input id="pass" type="password" placeholder="Contraseña" autocomplete="current-password">
+<button id="enter">Entrar en la tele</button>
+</div>
+<p id="msg"></p>
+</main>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, setPersistence, inMemoryPersistence, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, doc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const firebaseConfig = {
+      apiKey: "AIzaSyAAJTWaZZtw-EiELVXEp2LkUCMmToBlcEk",
+      authDomain: "muzaflix.firebaseapp.com",
+      projectId: "muzaflix",
+      storageBucket: "muzaflix.firebasestorage.app",
+      messagingSenderId: "806873447459",
+      appId: "1:806873447459:web:54319905a57552ffe30596",
+      measurementId: "G-TQ21WCT90R"
+    };
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+setPersistence(auth, inMemoryPersistence); // no cambia la sesión que ya tenga el celular
+const $ = id => document.getElementById(id);
+const b64 = u => btoa(String.fromCharCode(...new Uint8Array(u))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const un = t => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+const curve = { name: 'ECDH', namedCurve: 'P-256' };
+let tv, id;
+try {
+  const raw = un(location.hash.slice(1));
+  tv = await crypto.subtle.importKey('raw', raw, curve, false, []);
+  id = [...new Uint8Array(await crypto.subtle.digest('SHA-256', raw))].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 32);
+  $('code').textContent = id.slice(0, 6).toUpperCase();
+} catch (e) {
+  $('login').style.display = 'none';
+  $('msg').textContent = 'Escaneá el QR que aparece en tu tele.';
+}
+async function send(data) {
+  const mine = await crypto.subtle.generateKey(curve, false, ['deriveKey']);
+  const aes = await crypto.subtle.deriveKey({ name: 'ECDH', public: tv }, mine.privateKey, { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const d = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, aes, new TextEncoder().encode(JSON.stringify(data)));
+  await setDoc(doc(getFirestore(app), 'tvCodes', id), { k: b64(await crypto.subtle.exportKey('raw', mine.publicKey)), iv: b64(iv), d: b64(d) });
+  $('login').style.display = 'none';
+  $('msg').textContent = '¡Listo! Mirá tu tele.';
+}
+const fail = () => $('msg').textContent = 'No se pudo enviar. Revisá tus datos o escaneá el QR de nuevo.';
+$('google').onclick = async () => {
+  try {
+    const c = GoogleAuthProvider.credentialFromResult(await signInWithPopup(auth, new GoogleAuthProvider()));
+    await send({ idToken: c.idToken, accessToken: c.accessToken });
+  } catch (e) { fail(); }
+};
+$('enter').onclick = async () => {
+  try {
+    const email = $('email').value.trim(), pass = $('pass').value;
+    await signInWithEmailAndPassword(auth, email, pass);
+    await send({ email, pass });
+  } catch (e) { fail(); }
+};
+</script>
+</body>
+</html>

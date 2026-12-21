@@ -768,7 +768,7 @@
     onAuthStateChanged(auth, (user) => {
       if (user) {
         // Sesión activa → ir a la app
-        window.location.href = 'index.html';
+        window.location.href = /[?&]tv=1/.test(location.search + document.referrer) ? 'index.html?tv=1' : 'index.html';
         return;
       }
       // Sin sesión → mostrar botones de login
@@ -879,6 +879,59 @@
       const scroll = window.scrollY;
       grid.style.transform = `scale(1.08) translateY(${scroll * 0.12}px)`;
     }, { passive: true });
+  </script>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script type="module">
+    import { getApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, signInWithCredential, signInWithEmailAndPassword, GoogleAuthProvider } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getFirestore, doc, onSnapshot, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    const isTV = !/[?&]tv=0/.test(location.search) && (/[?&]tv=1/.test(location.search + document.referrer) ||
+      /Android.*TV|AFTT|AFTM|AFTB|BRAVIA|SmartTV|GoogleTV|Tizen|SMART-TV|Web0S|WebOS/i.test(navigator.userAgent));
+    if (isTV) {
+      const box = document.createElement('div');
+      box.style.cssText = 'position:fixed;inset:0;z-index:100000;background:#060a06;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;text-align:center;font:24px "DM Sans",sans-serif';
+      box.innerHTML = '<h1>Iniciá sesión con tu celular</h1><p>Escaneá el código QR</p><div id="tvqr" style="background:#fff;padding:16px;min-width:260px;min-height:260px"></div><b id="tvcode" style="font-size:44px;letter-spacing:6px"></b><p id="tvmsg"></p><button id="tvalt" style="font:inherit;padding:12px 28px">Usar email en la tele</button>';
+      document.body.appendChild(box);
+      const $ = id => box.querySelector('#' + id);
+      const b64 = u => btoa(String.fromCharCode(...new Uint8Array(u))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      const un = t => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+      const curve = { name: 'ECDH', namedCurve: 'P-256' };
+      let stop = null, timer = null;
+      const clean = () => { clearTimeout(timer); if (stop) stop(); };
+      $('tvalt').onclick = () => { clean(); box.remove(); document.getElementById('btnOpenLogin')?.click(); };
+      $('tvalt').focus();
+      const start = async () => {
+        clean();
+        try {
+          const keys = await crypto.subtle.generateKey(curve, false, ['deriveKey']);
+          const pub = await crypto.subtle.exportKey('raw', keys.publicKey);
+          const id = [...new Uint8Array(await crypto.subtle.digest('SHA-256', pub))].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 32);
+          const ref = doc(getFirestore(getApp()), 'tvCodes', id);
+          $('tvcode').textContent = id.slice(0, 6).toUpperCase();
+          $('tvqr').innerHTML = '';
+          new QRCode($('tvqr'), { text: new URL('vincular.html#' + b64(pub), location.href).href, width: 260, height: 260, correctLevel: QRCode.CorrectLevel.L });
+          stop = onSnapshot(ref, async snap => {
+            if (!snap.exists()) return;
+            clean();
+            try {
+              const { k, iv, d } = snap.data();
+              const phone = await crypto.subtle.importKey('raw', un(k), curve, false, []);
+              const aes = await crypto.subtle.deriveKey({ name: 'ECDH', public: phone }, keys.privateKey, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+              const p = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: un(iv) }, aes, un(d))));
+              const auth = getAuth(getApp());
+              if (p.email) await signInWithEmailAndPassword(auth, p.email, p.pass);
+              else await signInWithCredential(auth, GoogleAuthProvider.credential(p.idToken, p.accessToken));
+              await deleteDoc(ref).catch(() => {});
+            } catch (e) { $('tvmsg').textContent = 'No se pudo entrar. Escaneá el nuevo código.'; start(); }
+          }, () => { $('tvmsg').textContent = 'Error de conexión o de reglas de Firestore.'; });
+          timer = setTimeout(start, 300000);
+        } catch (e) {
+          $('tvmsg').textContent = 'No se pudo generar el código. Usá el email.';
+        }
+      };
+      start();
+    }
   </script>
 </body>
 </html>
