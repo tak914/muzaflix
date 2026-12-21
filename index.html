@@ -3500,6 +3500,7 @@ border-right: 1px solid rgba(255,255,255,0.06);
         return /Android.*TV|AFTT|AFTM|AFTB|BRAVIA|SmartTV|GoogleTV|Tizen|SMART-TV|Web0S|WebOS/i.test(navigator.userAgent);
       } catch (e) { return false; }
     })();
+    if (IS_TV_MODE) document.documentElement.classList.add('tv-mode');
     const CINESRC_MOVIE    = "https://cinesrc.st/embed/movie/";
     const CINESRC_TV       = "https://cinesrc.st/embed/tv/";
     const VIDLINK_MOVIE    = "https://vidlink.pro/movie/";
@@ -3511,8 +3512,8 @@ border-right: 1px solid rgba(255,255,255,0.06);
     const VIDSRCMOV_TV     = "https://vidsrc.mov/embed/tv/";
     const AUTOEMBED_MOVIE  = "https://player.autoembed.cc/embed/movie/";
     const AUTOEMBED_TV     = "https://player.autoembed.cc/embed/tv/";
-    const IMG_BASE         = "https://image.tmdb.org/t/p/w500";
-    const IMG_LG           = "https://image.tmdb.org/t/p/w1280";
+    const IMG_BASE         = IS_TV_MODE ? "https://image.tmdb.org/t/p/w342" : "https://image.tmdb.org/t/p/w500";
+    const IMG_LG           = IS_TV_MODE ? "https://image.tmdb.org/t/p/w780" : "https://image.tmdb.org/t/p/w1280";
 
     /* ─── FILTRO DE CONTENIDO ADULTO (red de seguridad) ───────────
        Cualquier llamada a la API de TMDB pasa por acá. Si la URL es
@@ -4321,7 +4322,7 @@ function attachLongPressToCarousel() {
       try {
         const res  = await fetch(`${API_BASE}${endpoint}?api_key=${API_KEY}&language=es-MX${extraParams}`);
         const data = await res.json();
-        const items = (data.results || []).slice(0, 20).map(m => ({ ...m, _type: type }));
+        const items = (data.results || []).slice(0, IS_TV_MODE ? 12 : 20).map(m => ({ ...m, _type: type }));
         container.innerHTML = "";
         items.forEach((m, i) => container.appendChild(buildCard(m, i)));
         if (title) container.appendChild(buildMoreCard(title, endpoint, type, extraParams));
@@ -4437,7 +4438,7 @@ function attachLongPressToCarousel() {
           if (movies[i]) items.push(movies[i]);
           if (shows[i])  items.push(shows[i]);
         }
-        const finalItems = items.slice(0, 20);
+        const finalItems = items.slice(0, IS_TV_MODE ? 12 : 20);
 
         container.innerHTML = "";
         if (!finalItems.length) {
@@ -6548,7 +6549,7 @@ initProfiles();
       const container = document.getElementById("dynamic-rows");
       _carouselLazyObserver.disconnect(); // limpia observaciones de una carga anterior (ej: cambio de filtro)
       container.innerHTML = "";
-      const rows = _pickRows(typeFilter, 32);
+      const rows = _pickRows(typeFilter, IS_TV_MODE ? 10 : 32);
       rows.forEach((row, idx) => {
         const sec = document.createElement("div");
         sec.className = "section";
@@ -6636,7 +6637,7 @@ initProfiles();
       }));
       if (token !== window._mzxFYToken) return;
 
-      const items = [...score.values()].sort((a, b) => b.sc - a.sc).slice(0, 20).map(e => e.m);
+      const items = [...score.values()].sort((a, b) => b.sc - a.sc).slice(0, IS_TV_MODE ? 12 : 20).map(e => e.m);
       if (!items.length) { box.innerHTML = ""; return; }
 
       const first = seeds[0].title || seeds[0].name || "";
@@ -6666,6 +6667,7 @@ initProfiles();
       });
     }
     async function mzxLoadSoon() {
+      if (IS_TV_MODE) return;   // sin carrusel de próximos estrenos en TV
       const box = document.getElementById("mzx-soon-container");
       if (!box) return;
       const today = new Date(), end = new Date(Date.now() + 150 * 86400000);
@@ -6725,7 +6727,7 @@ initProfiles();
 init();
 loadHeroFeatured();
 // Cambiar hero automáticamente cada 25 segundos
-setInterval(() => {
+if (!IS_TV_MODE) setInterval(() => {
   loadHeroFeatured();
 }, 25000);
     /* ─── PWA ────────────────────────────────────────────── */
@@ -8418,7 +8420,7 @@ switchProfileBtn?.addEventListener("click", (e) => {
     // ─── HEADER: pasa de transparente a sólido de forma progresiva ──
     (function initHeaderScroll() {
       const h = document.querySelector('header');
-      if (!h) return;
+      if (!h || IS_TV_MODE) return;
       const RANGE = 170;           // px de scroll en los que se completa la transición
       let ticking = false;
       const update = () => {
@@ -10061,6 +10063,42 @@ switchProfileBtn?.addEventListener("click", (e) => {
   .tvk:focus { background: rgba(255,255,255,.28); transform: scale(1.08); }
   body.tv-mode { scrollbar-width: none; }
   body.tv-mode ::-webkit-scrollbar { display: none; }
+
+  /* ═══════════ MODO TV: más grande y más liviano ═══════════ */
+  html.tv-mode { font-size: 21px; scroll-behavior: auto; --card-w: 230px; --header-h: 80px; }
+  body.tv-mode { scroll-behavior: auto; }
+
+  /* Barra superior: negra y sólida, sin difuminado */
+  body.tv-mode header { background: #000 !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+                        border-bottom: 0 !important; padding-left: 56px; padding-right: 56px; }
+  body.tv-mode header::before { display: none !important; }
+  body.tv-mode header::after { background: #000 !important; opacity: 1 !important; }
+  body.tv-mode #pwa-install-btn { display: none !important; }
+  body.tv-mode #search-open-btn { width: 68px !important; height: 58px !important; border-radius: 12px !important; }
+  body.tv-mode #search-open-btn svg { width: 30px !important; height: 30px !important; }
+
+  /* Sin próximos estrenos */
+  body.tv-mode #mzx-soon-container { display: none !important; }
+
+  /* Tamaños: títulos, carruseles, tarjetas, hero */
+  body.tv-mode .section { padding-bottom: 40px; }
+  body.tv-mode .section-title { padding: 0 56px; margin-bottom: 14px; }
+  body.tv-mode .carousel { padding: 14px 56px 26px; gap: 20px; scroll-snap-type: none; }
+  body.tv-mode .card { border-radius: 12px; }
+  body.tv-mode .card-overlay { padding: 14px; }
+  body.tv-mode .hero-content { max-width: 52vw; padding-left: 56px; }
+  body.tv-mode #hero-title { font-size: clamp(3rem, 5.2vw, 5rem); }
+  body.tv-mode #hero-description { max-width: 760px; }
+  body.tv-mode .muzaflix-offcanvas { width: 400px; padding: 28px; }
+
+  /* Rendimiento: sin blur, sin sombras pesadas, sin animaciones */
+  body.tv-mode::before { display: none !important; }
+  body.tv-mode *, body.tv-mode *::before, body.tv-mode *::after {
+    backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+    animation: none !important; text-shadow: none !important;
+  }
+  body.tv-mode .card, body.tv-mode .card:hover { box-shadow: none !important; transition: none !important; }
+  body.tv-mode .hero-glow { display: none !important; }
 </style>
 <script>
 (function () {
@@ -10371,6 +10409,8 @@ switchProfileBtn?.addEventListener("click", (e) => {
     const out = [];
     root.querySelectorAll(SEL).forEach(el => {
       if (bar.contains(el) || el.disabled || el.type === 'hidden' || el.id === 'muzaflix-menu-toggle') return;   // el menú se abre con ← directo, sin pasar por el ☰
+      const r0 = el.getBoundingClientRect();
+      if (r0.bottom < -innerHeight * 0.6 || r0.top > innerHeight * 1.6) return;   // muy lejos en vertical: ni se mide (rápido)
       const cs = getComputedStyle(el);
       if (cs.visibility === 'hidden' || cs.display === 'none') return;
       if (cs.pointerEvents === 'none' && !el.classList.contains('player-wrap')) return;
@@ -10388,7 +10428,7 @@ switchProfileBtn?.addEventListener("click", (e) => {
   function focusEl(el) {
     if (!el.matches('a[href], button, input, select, textarea, [tabindex]')) el.setAttribute('tabindex', '-1');
     el.focus({ preventScroll: true });
-    try { el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' }); } catch (e) {}
+    try { el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'auto' }); } catch (e) {}
   }
   function navDefault() {                        // primer elemento al que mandar el foco en esta pantalla
     const list = cands(); if (!list.length) return;
