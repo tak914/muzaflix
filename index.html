@@ -2452,17 +2452,21 @@ border-right: 1px solid rgba(255,255,255,0.06);
   .modal-left #modal-logo     { order: 1; }
   .modal-left #modal-title    { order: 1; margin: 4px 22px 10px; }
   .modal-left .modal-meta-row { order: 2; margin: 0 22px 16px; }
-  .modal-left .modal-actions  { order: 3; justify-content: flex-start; gap: 10px; padding: 0 22px 18px; border-bottom: none; margin-bottom: 0; }
+  .modal-left .modal-actions  { order: 3; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: stretch; gap: 8px; padding: 0 22px 18px; border-bottom: none; margin-bottom: 0; container-type: inline-size; }
   .modal-left #modal-overview { order: 4; margin: 0 22px 22px; }
   .modal-left .action-btn {
-    flex-direction: row; gap: 8px; min-width: 0; padding: 9px 14px;
-    font-size: 0.8rem; font-weight: 500; color: #fff;
-    background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14);
-    border-radius: 10px; transition: background 0.2s, border-color 0.2s;
+    flex-direction: column; justify-content: center; gap: 6px; min-width: 0; width: 100%; height: 100%; min-height: 62px; padding: 9px 6px;
+    font-size: 0.74rem; font-weight: 500; color: #fff; white-space: nowrap; text-align: center;
+    background: none; border: none; border-radius: 10px; transition: color 0.2s;
   }
-  .modal-left .action-btn:hover { background: rgba(255,255,255,0.16); }
-  .modal-left .action-btn.active { background: rgba(var(--accent-rgb),0.12); border-color: var(--accent); color: var(--accent); }
-  .modal-left .action-btn svg { width: 17px; height: 17px; }
+  .modal-left .action-btn:hover { background: none; color: #ccc; }
+  .modal-left .action-btn.active { background: none; color: var(--accent); }
+  .modal-left .action-btn svg { width: 17px; height: 17px; flex-shrink: 0; }
+  .modal-left .action-btn span { overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  /* Si hay ancho de sobra, icono y texto van en fila; todos del mismo tamaño y en una sola línea */
+  @container (min-width: 460px) {
+    .modal-left .action-btn { flex-direction: row; gap: 7px; min-height: 40px; padding: 9px 8px; }
+  }
 
   /* Columna derecha: arranca a la altura del banner, sin recuadros extra */
   .modal-right .modal-body { padding: 16px 18px 0; }
@@ -3364,6 +3368,9 @@ border-right: 1px solid rgba(255,255,255,0.06);
           <button type="button" class="server-btn" data-server="myembed" onclick="selectServer('myembed')">
             Servidor 3
           </button>
+          <button type="button" class="server-btn" data-server="bingeapi" onclick="selectServer('bingeapi')">
+            Servidor 4 <span class="server-badge">Subtítulos</span>
+          </button>
           <!-- SERVIDORES 3, 4 y 5 DESACTIVADOS
           <button type="button" class="server-btn" data-server="multiembed" onclick="selectServer('multiembed')">
             Servidor 3 <span class="server-badge">Multi-Servidor</span>
@@ -3487,6 +3494,18 @@ border-right: 1px solid rgba(255,255,255,0.06);
     // las lee como window.API_KEY / window.API_BASE para armar sus URLs.
     window.API_KEY  = API_KEY;
     window.API_BASE = API_BASE;
+    /* ─── MODO TV (Android TV): usa SOLO el reproductor BingeAPI ───
+       Se activa con ?tv=1 (queda guardado; ?tv=0 lo apaga) o si el navegador dice que es una TV. */
+    const BINGE_MOVIE   = "https://bingeapi.st/embed/movie/";
+    const BINGE_TV      = "https://bingeapi.st/embed/tv/";
+    const BINGE_SERVERS = "";   // ej: "86,93,80" para probar estos servidores primero (vacío = orden del player)
+    const IS_TV_MODE = (() => {
+      try {
+        const q = new URLSearchParams(location.search).get("tv");
+        if (q === "1") localStorage.setItem("mz_tv", "1"); else if (q === "0") localStorage.removeItem("mz_tv");
+        return localStorage.getItem("mz_tv") === "1" || /Android.*TV|AFTT|AFTM|AFTB|BRAVIA|SmartTV|GoogleTV/i.test(navigator.userAgent);
+      } catch (e) { return false; }
+    })();
     const CINESRC_MOVIE    = "https://cinesrc.st/embed/movie/";
     const CINESRC_TV       = "https://cinesrc.st/embed/tv/";
     const VIDLINK_MOVIE    = "https://vidlink.pro/movie/";
@@ -3537,7 +3556,7 @@ border-right: 1px solid rgba(255,255,255,0.06);
     let currentItem     = null;  // objeto completo del item abierto
     let currentImdbId   = null;
     let currentType     = null;  // 'movie' | 'tv'
-    let currentServer   = 'cinesrc'; // 'cinesrc' | 'vidlink' | 'myembed'  (multiembed, vidsrc y autoembed desactivados)
+    let currentServer   = IS_TV_MODE ? 'bingeapi' : 'cinesrc'; // 'cinesrc' | 'vidlink' | 'myembed'  (multiembed, vidsrc y autoembed desactivados)
     let currentSeason   = 1;
     let currentEpisode  = 1;
 
@@ -3573,7 +3592,26 @@ border-right: 1px solid rgba(255,255,255,0.06);
       return params;
     }
 
+    function buildBingeUrl() {
+      if (!currentItem) return "";
+      const p = new URLSearchParams();
+      const col = (getComputedStyle(document.documentElement).getPropertyValue("--accent") || "").trim().replace("#", "");
+      if (/^[0-9a-f]{3}([0-9a-f]{3})?$/i.test(col)) p.set("color", col);
+      p.set("autoplay", "1"); p.set("resume", "0");              // el progreso lo manejamos nosotros (por perfil)
+      p.set("autonext", "0"); p.set("next", "0"); p.set("episodes", "0");   // el siguiente episodio lo maneja la app
+      p.set("skip", "1");
+      if (IS_TV_MODE) { p.set("title", "0"); p.set("pause_overlay", "0"); p.set("right_click", "0"); }
+      let sub = "spa"; try { sub = localStorage.getItem("mz_tv_sub") || "spa"; } catch (e) {}
+      if (sub !== "off") { p.set("sub_lang", sub); p.set("sub_os", "1"); }
+      if (BINGE_SERVERS) p.set("servers", BINGE_SERVERS);
+      const base = currentType === "tv"
+        ? `${BINGE_TV}${currentItem.id}/${currentSeason}/${currentEpisode}`
+        : `${BINGE_MOVIE}${currentItem.id}`;
+      return `${base}?${p.toString()}`;
+    }
+
     function buildPlayerUrl(server) {
+      if (IS_TV_MODE || server === "bingeapi" || (!server && currentServer === "bingeapi")) return buildBingeUrl();
       server = server || currentServer;
       if (currentType === "movie") {
         if (!currentItem) return "";
@@ -3634,7 +3672,8 @@ border-right: 1px solid rgba(255,255,255,0.06);
       const textos = {
         cinesrc:    "Servidor 1 Activo · Multi-idioma (incluye Español Latino) · Si hay problemas, usa ⛶ pantalla completa.",
         vidlink:    "Servidor 2 Activo · Rápido y limpio · Subtítulos y audio configurable · Usa ⛶ pantalla completa.",
-        myembed:    "Servidor 3 Activo · Opción alternativa · Si hay problemas, usa ⛶ pantalla completa."
+        myembed:    "Servidor 3 Activo · Opción alternativa · Si hay problemas, usa ⛶ pantalla completa.",
+        bingeapi:   "Servidor 4 Activo · Subtítulos en español (con respaldo de OpenSubtitles) · Menú ⚙ del reproductor para cambiar servidor interno."
         // SERVIDORES 4 y 5 DESACTIVADOS
         // multiembed: "Servidor 3 Activo · Multi-Servidor (varias opciones internas) · Usa ⛶ pantalla completa.",
         // vidsrc:     "Servidor 4 Activo · VidSrc.mov · Usa ⛶ pantalla completa.",
@@ -3681,7 +3720,7 @@ border-right: 1px solid rgba(255,255,255,0.06);
       loadCurrentPlayer();
       // Si pasamos a CineSrc, el overlay/timer propio de "siguiente episodio"
       // queda de más (CineSrc ya avisa por evento cuando cambia de capítulo).
-      if (server === "cinesrc") {
+      if (server === "cinesrc" || server === "bingeapi") {
         clearTimeout(nextEpisodeTimer);
         if (nextOverlay) nextOverlay.style.display = "none";
       } else if (currentType === "tv") {
@@ -4721,8 +4760,8 @@ function attachLongPressToCarousel() {
 
       // Recordar el último servidor usado para este título (si lo hay)
       const rememberedServer = getProgress(item.id)?.server;
-      const SERVERS_VALIDOS = ["cinesrc", "vidlink", "myembed"]; // , "multiembed", "vidsrc", "autoembed" (DESACTIVADOS)
-      currentServer = SERVERS_VALIDOS.includes(rememberedServer) ? rememberedServer : "cinesrc";
+      const SERVERS_VALIDOS = ["cinesrc", "vidlink", "myembed", "bingeapi"]; // , "multiembed", "vidsrc", "autoembed" (DESACTIVADOS)
+      currentServer = IS_TV_MODE ? "bingeapi" : (SERVERS_VALIDOS.includes(rememberedServer) ? rememberedServer : "cinesrc");
       document.querySelectorAll(".server-btn").forEach(b => {
         b.classList.toggle("active", b.dataset.server === currentServer);
       });
@@ -5051,7 +5090,7 @@ function startNextEpisodeCountdown() {
   // CineSrc ya maneja el auto-avance de episodio de forma real (evento
   // cinesrc:nextepisode); el overlay propio es sólo un timer estimado
   // para el otro servidor, así que lo evitamos acá para no duplicar UI.
-  if (currentServer === "cinesrc") return;
+  if (currentServer === "cinesrc" || currentServer === "bingeapi") return;
 
   clearTimeout(nextEpisodeTimer);
 
@@ -8582,7 +8621,32 @@ switchProfileBtn?.addEventListener("click", (e) => {
       return Array.from(a, (n) => chars[n % chars.length]).join('');
     }
 
+    // Reproductor BingeAPI (modo TV): no se le puede preguntar el estado, así que se usa el último evento recibido.
+    const PARTY_SERVER = IS_TV_MODE ? 'bingeapi' : 'cinesrc';   // servidor con el que se mira en grupo
+    function bnCmd(command, args) {
+      if (command === 'getCurrentTime' || command === 'getPaused') {
+        if (!party || !party.pend) return;
+        if (command === 'getCurrentTime') party.pend.t = (party.curTime || 0) + (party.paused ? 0 : Math.max(0, (Date.now() - (party.curAtB || Date.now())) / 1000));
+        else party.pend.p = !!party.paused;
+        flushPend();
+        return;
+      }
+      try { $('movie-frame').contentWindow.postMessage({ source: 'bingeapi_player_command', command, value: (args && args.length) ? args[0] : undefined }, '*'); } catch (e) {}
+    }
+    function onBinge(ev) {
+      try { if (!new URL(ev.origin).hostname.endsWith('bingeapi.st')) return; } catch (e) { return; }
+      const d = ev.data;
+      if (!party) return;
+      if (!party.ready) onReady();   // el primer evento del player = ya acepta comandos
+      switch (d.event) {
+        case 'time':  party.curTime = Number(d.info) || 0; party.curAtB = Date.now(); break;
+        case 'play':  party.paused = false; party.curAtB = Date.now(); hudShow(); if (!eatEv('play')) localChange(); break;
+        case 'pause': party.paused = true; hudShow(); if (!eatEv('pause')) localChange(); break;
+        case 'seek':  party.curTime = Number(d.info) || 0; party.curAtB = Date.now(); if (!eatEv('seeked')) localChange(); break;
+      }
+    }
     function cmd(command, args) {
+      if (IS_TV_MODE || currentServer === 'bingeapi') return bnCmd(command, args);
       try { $('movie-frame').contentWindow.postMessage({ type: 'cinesrc:command', command, args: args || [] }, CS); } catch (e) {}
     }
 
@@ -8664,6 +8728,7 @@ switchProfileBtn?.addEventListener("click", (e) => {
     }
 
     window.addEventListener('message', (ev) => {
+      if (ev.data && ev.data.source === 'bingeapi_player') { onBinge(ev); return; }
       try { if (!new URL(ev.origin).hostname.endsWith('cinesrc.st')) return; } catch (e) { return; }
       const d = ev.data;
       if (!d || !d.type || !party) return;
@@ -8864,7 +8929,7 @@ switchProfileBtn?.addEventListener("click", (e) => {
       const self = getSelf();
       party = {
         code, isHost, self, sid: Math.random().toString(36).slice(2, 8),
-        ready: isHost && currentServer === 'cinesrc', paused: true, curTime: 0, applyUntil: 0,
+        ready: isHost && currentServer === PARTY_SERVER, paused: true, curTime: 0, applyUntil: 0,
         lastRemote: null, remoteEp: false, epS: data.season || null, epE: data.episode || null,
         members: {}, unsubs: [], joinedAt: Date.now(), timers: [], lastStartId: (data.start && data.start.id) || null
       };
@@ -8893,7 +8958,7 @@ switchProfileBtn?.addEventListener("click", (e) => {
       party.timers.push(setInterval(presence, 20000));
       party.timers.push(setInterval(() => { if (party && party.isHost && party.ready && !party.paused) pushState(); }, 10000));
       P().sendMessage(code, { type: 'sys', text: self.name + ' se unió', ts: Date.now() }).catch(() => {});
-      if (currentServer !== 'cinesrc') { party.ready = false; origSelectServer('cinesrc'); }
+      if (currentServer !== PARTY_SERVER) { party.ready = false; origSelectServer(PARTY_SERVER); }
       if (!party.ready) scheduleReadyFallback();
       else if (isHost) setTimeout(pushState, 600);
     }
@@ -8908,9 +8973,16 @@ switchProfileBtn?.addEventListener("click", (e) => {
       }
       if (d.start && d.start.id && d.start.id !== party.lastStartId) {
         party.lastStartId = d.start.id;
-        if (d.start.by !== party.sid && Math.abs(Date.now() - (d.start.at || 0)) < 20000) { goFullscreen(); runCountdown(d.start); }
+        if (d.start.by !== party.sid && Math.abs(Date.now() - (d.start.at || 0)) < 20000) { runCountdown(d.start); }
       }
-      if (d.state) { party.roomState = d.state; applyState(d.state); }
+      if (d.state) {
+        // Solo se aplica un estado NUEVO. Antes se re-aplicaba el mismo estado viejo cada vez que
+        // cambiaba la presencia de alguien, y eso hacía retroceder el video unos segundos (bucle).
+        const prev = party.roomState;
+        const isNew = !prev || prev.ts !== d.state.ts || prev.by !== d.state.by || prev.playing !== d.state.playing;
+        party.roomState = d.state;
+        if (isNew) applyState(d.state);
+      }
     }
 
     // ── Empezar: pantalla completa + cuenta regresiva para todos ──
@@ -8956,11 +9028,10 @@ switchProfileBtn?.addEventListener("click", (e) => {
     function startParty() {
       if (!party || !party.isHost) return;
       if (cdTimer) return;
-      if (currentServer !== 'cinesrc') { toast('Solo Servidor 1', 'Para empezar juntos hace falta el Servidor 1.'); return; }
-      const st = { id: Math.random().toString(36).slice(2, 8), at: Date.now(), time: Math.max(0, party.curTime || 0), by: party.sid };
+      if (currentServer !== PARTY_SERVER) { toast('Solo Servidor 1', 'Para empezar juntos hace falta el Servidor 1.'); return; }
+      const st = { id: Math.random().toString(36).slice(2, 8), at: Date.now(), time: 0, by: party.sid };
       party.lastStartId = st.id;
       P().update(party.code, { start: st }).catch(() => {});
-      goFullscreen();   // dentro del toque del anfitrión, para que el navegador lo permita
       runCountdown(st);
     }
 
@@ -9024,7 +9095,7 @@ switchProfileBtn?.addEventListener("click", (e) => {
       if (party) await leave(true);
       opening = true;
       try {
-        try { persistLastServer(data.item.id, 'cinesrc'); } catch (e) {}
+        try { persistLastServer(data.item.id, PARTY_SERVER); } catch (e) {}
         const item = data.item; item._type = item._type || 'movie';
         await window.openModal(item);
       } finally { opening = false; }
@@ -9920,5 +9991,164 @@ switchProfileBtn?.addEventListener("click", (e) => {
     });
   </script>
 
+
+<style>
+  body.tv-mode #movie-frame { pointer-events: none; }
+  #tv-ctl { position: fixed; left: 0; right: 0; bottom: 0; z-index: 2147483000; padding: 56px 4% 4%; display: none; flex-direction: column; align-items: center; gap: 18px;
+            background: linear-gradient(to top, rgba(0,0,0,.92), rgba(0,0,0,0)); font-family: 'DM Sans', sans-serif; }
+  #tv-ctl.on { display: flex; }
+  #tv-ctl .tvc-row, #tv-ctl #tvc-menu { display: flex; gap: 14px; flex-wrap: nowrap; justify-content: center; }
+  #tv-ctl #tvc-menu { display: none; }
+  #tv-ctl #tvc-menu.on { display: flex; }
+  #tv-ctl button { background: rgba(255,255,255,.1); color: #fff; border: 3px solid transparent; border-radius: 14px; padding: 14px 26px; font-size: 1.35rem; font-weight: 600;
+                   font-family: inherit; white-space: nowrap; cursor: pointer; }
+  #tv-ctl button:focus { outline: none; border-color: var(--accent, #00ff66); background: rgba(255,255,255,.24); transform: scale(1.08); }
+  #tv-ctl button.sel { color: var(--accent, #00ff66); }
+</style>
+<script>
+(function () {
+  const f = movieFrame;
+  if (IS_TV_MODE) {
+    document.body.classList.add('tv-mode');
+    f.removeAttribute('sandbox');            // el sandbox bloquea los scripts que necesita el player
+    f.setAttribute('tabindex', '-1');        // el iframe nunca toma el foco: las teclas llegan a nuestra página
+    document.querySelectorAll('.server-btn').forEach(b => { if (b.parentElement) b.parentElement.style.display = 'none'; });
+  }
+
+  const SUBS = [['spa', 'Español'], ['eng', 'English'], ['pob', 'Português (BR)'], ['off', 'Sin subtítulos']];
+  const st = { dur: 0, t: 0, at: 0, paused: false, resumed: false, seekTo: null };
+  const send = (c, v) => { try { f.contentWindow.postMessage({ source: 'bingeapi_player_command', command: c, value: v }, '*'); } catch (e) {} };
+  const now = () => st.t + (st.paused ? 0 : Math.max(0, (Date.now() - st.at) / 1000));
+  const getSub = () => { try { return localStorage.getItem('mz_tv_sub') || 'spa'; } catch (e) { return 'spa'; } };
+
+  // Cada vez que el iframe carga una página nueva, se vuelve a empezar (duración, reanudar)
+  f.addEventListener('load', () => {
+    if (f.src && f.src.indexOf('about:blank') < 0) { st.dur = 0; st.resumed = false; st.paused = false; }
+  });
+
+  // ── Eventos del reproductor → progreso, reanudar, fin de episodio ──
+  window.addEventListener('message', (e) => {
+    const d = e.data;
+    if (!d || d.source !== 'bingeapi_player') return;
+    try { if (!new URL(e.origin).hostname.endsWith('bingeapi.st')) return; } catch (_) { return; }
+    const id = currentItem && currentItem.id;
+    switch (d.event) {
+      case 'duration':
+        st.dur = Number(d.info) || 0;
+        if (!st.resumed) {
+          st.resumed = true;
+          let to = st.seekTo; st.seekTo = null;
+          if (to == null && id) {
+            const sv = getProgress(id);
+            const mismo = sv && (currentType !== 'tv' || (Number(sv.season) === Number(currentSeason) && Number(sv.episode) === Number(currentEpisode)));
+            if (mismo && sv.sec > 5) to = sv.sec;
+          }
+          if (to > 5) setTimeout(() => send('seek', Math.floor(to)), 400);
+        }
+        break;
+      case 'time':
+        st.t = Number(d.info) || 0; st.at = Date.now();
+        if (id && st.dur) _mzGuardarProgresoDesdeIframe(st.t, st.dur, id);
+        break;
+      case 'play':  st.paused = false; st.at = Date.now(); break;
+      case 'pause': st.t = now(); st.paused = true; break;
+      case 'seek':  st.t = Number(d.info) || 0; st.at = Date.now(); break;
+      case 'ended':
+        if (currentType === 'tv' && hasNextEpisode()) { goToNextEpisode(); }
+        else if (id) { saveContinueWatching(getContinueWatching().filter(i => String(i.id) !== String(id))); renderContinueWatching(); }
+        break;
+    }
+  });
+
+  if (IS_TV_MODE) {
+  // ── Barra de controles (se maneja con el D-pad) ──
+  const bar = document.createElement('div');
+  bar.id = 'tv-ctl';
+  bar.innerHTML = '<div id="tvc-menu"></div><div class="tvc-row">' +
+    '<button data-a="back">⏪ 10 s</button><button data-a="toggle">⏯ Pausa / Play</button><button data-a="fwd">10 s ⏩</button>' +
+    '<button data-a="subs">💬 Subtítulos</button><button data-a="next">⏭ Siguiente</button><button data-a="close">✕ Cerrar</button></div>';
+  document.body.appendChild(bar);
+  const menu = bar.querySelector('#tvc-menu');
+  let idx = 1, mIdx = 0, menuOpen = false, hideT = null;
+
+  const btns = () => [...bar.querySelectorAll('.tvc-row button')].filter(b => b.style.display !== 'none');
+  const mbtns = () => [...menu.querySelectorAll('button')];
+  const focusIdx = () => { const b = btns(); idx = Math.max(0, Math.min(idx, b.length - 1)); b[idx] && b[idx].focus(); };
+  function hide() { bar.classList.remove('on'); closeMenu(); clearTimeout(hideT); window.focus(); }
+  function show() {
+    bar.querySelector('[data-a="next"]').style.display = (currentType === 'tv' && hasNextEpisode()) ? '' : 'none';
+    bar.classList.add('on'); focusIdx();
+    clearTimeout(hideT); hideT = setTimeout(hide, 6000);
+  }
+  function openMenu() {
+    const cur = getSub();
+    menu.innerHTML = SUBS.map(([c, n]) => '<button data-c="' + c + '" class="' + (c === cur ? 'sel' : '') + '">' + (c === cur ? '✓ ' : '') + n + '</button>').join('');
+    menu.classList.add('on'); menuOpen = true;
+    mIdx = Math.max(0, SUBS.findIndex(x => x[0] === cur)); mbtns()[mIdx].focus();
+    clearTimeout(hideT);
+  }
+  function closeMenu() { menu.classList.remove('on'); menuOpen = false; }
+  function pickSub(code) {
+    try { localStorage.setItem('mz_tv_sub', code); } catch (e) {}
+    st.seekTo = now(); st.resumed = false;            // al recargar con otros subtítulos, vuelve al mismo segundo
+    closeMenu();
+    f.src = 'about:blank';
+    setTimeout(() => { f.src = buildPlayerUrl(); }, 150);
+    show();
+  }
+  bar.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.c) return pickSub(b.dataset.c);
+    switch (b.dataset.a) {
+      case 'back':   send('seek', Math.max(0, now() - 10)); break;
+      case 'fwd':    send('seek', now() + 10); break;
+      case 'toggle': send('toggle'); break;
+      case 'subs':   openMenu(); return;
+      case 'next':   if (currentType === 'tv' && hasNextEpisode()) { hide(); goToNextEpisode(); } return;
+      case 'close':  hide(); closeModal(); return;
+    }
+    show();
+  });
+
+  // ── Teclado / control remoto ──
+  window.addEventListener('keydown', (e) => {
+    const src = f.getAttribute('src') || '';
+    if (!backdrop.classList.contains('open') || !src || src.indexOf('about:blank') === 0) return;   // solo si hay una película reproduciéndose
+    const k = e.key, on = bar.classList.contains('on');
+    const isBack = k === 'Escape' || k === 'Backspace' || k === 'GoBack' || k === 'BrowserBack' || e.keyCode === 4;
+    const isOk = k === 'Enter' || k === ' ' || k === 'Select';
+    let used = true;
+    if (menuOpen) {
+      if (k === 'ArrowUp' || k === 'ArrowLeft')        { mIdx = Math.max(0, mIdx - 1); mbtns()[mIdx].focus(); }
+      else if (k === 'ArrowDown' || k === 'ArrowRight') { mIdx = Math.min(SUBS.length - 1, mIdx + 1); mbtns()[mIdx].focus(); }
+      else if (isOk)  { mbtns()[mIdx].click(); }
+      else if (isBack) { closeMenu(); show(); }
+      else used = false;
+    } else if (isBack) {
+      if (on) hide(); else closeModal();
+    } else if (k === 'MediaPlayPause' || k === 'MediaPlay' || k === 'MediaPause') { send('toggle'); }
+    else if (k === 'MediaFastForward') { send('seek', now() + 30); }
+    else if (k === 'MediaRewind')      { send('seek', Math.max(0, now() - 30)); }
+    else if (on) {
+      if (k === 'ArrowLeft')       { idx--; focusIdx(); }
+      else if (k === 'ArrowRight') { idx++; focusIdx(); }
+      else if (k === 'ArrowDown')  { hide(); }
+      else if (isOk)               { btns()[idx] && btns()[idx].click(); }
+      else used = false;
+      if (used && bar.classList.contains('on')) { clearTimeout(hideT); hideT = setTimeout(hide, 6000); }
+    } else {
+      if (k === 'ArrowLeft')       send('seek', Math.max(0, now() - 10));
+      else if (k === 'ArrowRight') send('seek', now() + 10);
+      else if (isOk)               send('toggle');
+      else if (k === 'ArrowUp' || k === 'ArrowDown') show();
+      else used = false;
+    }
+    if (used) { e.preventDefault(); e.stopPropagation(); }
+  }, true);
+
+  window.addEventListener('blur', () => setTimeout(() => window.focus(), 0));   // si el iframe roba el foco, lo recuperamos
+  }
+})();
+</script>
 </body>
 </html>
