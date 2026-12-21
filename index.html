@@ -6727,9 +6727,9 @@ initProfiles();
 init();
 loadHeroFeatured();
 // Cambiar hero automáticamente cada 25 segundos
-if (!IS_TV_MODE) setInterval(() => {
+setInterval(() => {
   loadHeroFeatured();
-}, 25000);
+}, IS_TV_MODE ? 45000 : 25000);
     /* ─── PWA ────────────────────────────────────────────── */
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("sw.js").catch(err => console.log("SW:", err));
@@ -10000,7 +10000,7 @@ switchProfileBtn?.addEventListener("click", (e) => {
      reproductor real quedan fuera de la pantalla y solo se ve el video con nuestra barra. */
   body.tv-mode #modal.forced-fullscreen .player-wrap { overflow: hidden !important; }
   body.tv-mode #modal.forced-fullscreen #movie-frame {
-    position: absolute; left: 0; width: 100%; top: -17vh; height: 134vh;
+    position: absolute; left: 0; width: 100%; top: calc(-1 * var(--tv-crop, 0vh)); height: calc(100vh + 2 * var(--tv-crop, 0vh));   /* recorte simétrico arriba y abajo (--tv-crop): el video queda centrado; más recorte = esconde más los botones del player pero corta subtítulos */
   }
 
   /* ── Reproductor TV (estilo Prime Video) ── */
@@ -10042,6 +10042,9 @@ switchProfileBtn?.addEventListener("click", (e) => {
   #tv-ctl #tvc-track:focus #tvc-fill { background: var(--accent, #00ff66); }
   #tvc-knob { position: absolute; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: #fff; left: 0; box-shadow: 0 0 8px rgba(0,0,0,.6); }
   .tvc-ctrl { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+  .tvc-ctrl > .tvc-skip { grid-column: 1; grid-row: 1; }
+  .tvc-ctrl > .tvc-mid  { grid-column: 2; grid-row: 1; }
+  .tvc-ctrl > .tvc-next { grid-column: 3; grid-row: 1; }   /* posiciones fijas: si un botón se oculta, los de play/±10s no se corren */
   .tvc-mid { display: flex; align-items: center; gap: 34px; }
   .tvc-circ { width: 66px; height: 66px; border-radius: 50%; padding: 8px !important; }
   .tvc-circ.big { width: 88px; height: 88px; padding: 18px !important; background: rgba(255,255,255,.14) !important; }
@@ -10086,7 +10089,7 @@ switchProfileBtn?.addEventListener("click", (e) => {
   body.tv-mode .carousel { padding: 14px 56px 26px; gap: 20px; scroll-snap-type: none; }
   body.tv-mode .card { border-radius: 12px; }
   body.tv-mode .card-overlay { padding: 14px; }
-  body.tv-mode .hero-content { max-width: 52vw; padding-left: 56px; }
+  body.tv-mode .hero-content { max-width: 52vw; padding: 48px 0 70px 56px !important; }
   body.tv-mode #hero-title { font-size: clamp(3rem, 5.2vw, 5rem); }
   body.tv-mode #hero-description { max-width: 760px; }
   body.tv-mode .muzaflix-offcanvas { width: 400px; padding: 28px; }
@@ -10099,6 +10102,22 @@ switchProfileBtn?.addEventListener("click", (e) => {
   }
   body.tv-mode .card, body.tv-mode .card:hover { box-shadow: none !important; transition: none !important; }
   body.tv-mode .hero-glow { display: none !important; }
+
+
+  /* Teclado propio en la pantalla de perfil */
+  #tv-kb2 { display: none; }
+  #tv-kb2 .tvk { text-transform: none; }
+  body.tv-mode #profile-edit-screen { padding-left: 520px; box-sizing: border-box; }
+  body.tv-mode #tv-kb2 { display: block; position: fixed; left: 0; top: 0; bottom: 0; width: 500px; box-sizing: border-box; padding: 6vh 32px; background: rgba(0,0,0,.35); border-right: 1px solid rgba(255,255,255,.08); }
+  body.tv-mode .profile-edit-name-input { width: 480px; font-size: 1.3rem; }
+
+  /* Hero en TV: ya no sube por detrás de la barra negra (no se tapa nada) y el borde inferior se funde con el fondo */
+  body.tv-mode .hero-featured { margin-top: 0 !important; padding-top: 0 !important; height: auto !important; min-height: 80vh !important; background-color: var(--bg) !important; }
+  body.tv-mode .hero-featured::after { height: 280px !important; z-index: 3;
+    background: linear-gradient(to bottom, rgba(var(--bg-rgb),0) 0%, rgba(var(--bg-rgb),0.35) 35%, rgba(var(--bg-rgb),0.8) 70%, var(--bg) 100%) !important; }
+  body.tv-mode .hero-image-side::after {
+    background: linear-gradient(to bottom, rgba(var(--bg-rgb),0) 62%, var(--bg) 100%),
+                linear-gradient(to right, rgba(var(--bg-rgb),0.98) 0%, rgba(var(--bg-rgb),0.92) 18%, rgba(var(--bg-rgb),0.75) 35%, rgba(var(--bg-rgb),0.45) 52%, rgba(var(--bg-rgb),0.15) 70%, transparent 100%) !important; }
 </style>
 <script>
 (function () {
@@ -10372,7 +10391,8 @@ switchProfileBtn?.addEventListener("click", (e) => {
 
   // ── Navegación espacial con el D-pad por toda la app ──
   const SEL = 'a[href], button, input, select, textarea, [role="button"], [onclick], [tabindex]:not([tabindex="-1"]), ' +
-              '.card, .similar-card, .soon-card, .episode-item, .cast-person, .profile-card, .avatar-option, .social-friend-card, .card-more, .player-wrap';
+              '.card, .similar-card, .soon-card, .episode-item, .cast-person, .profile-card, .avatar-option, .social-friend-card, .card-more, .player-wrap, ' +
+              '#search-overlay-grid > div:not(:empty), #search-para-ti-grid > *, #search-history-tags > *, #profile-edit-avatar-wrap';
   function overlayRoot() {                       // capa que está encima de todo (modal, buscador, sidebar, perfiles…)
     let best = null, bz = -1, bi = -1;
     [...document.body.children].forEach((el, i) => {
@@ -10428,6 +10448,7 @@ switchProfileBtn?.addEventListener("click", (e) => {
   function focusEl(el) {
     if (!el.matches('a[href], button, input, select, textarea, [tabindex]')) el.setAttribute('tabindex', '-1');
     el.focus({ preventScroll: true });
+    if (el.closest && el.closest('#hero-featured')) { try { window.scrollTo(0, 0); } catch (e) {} return; }   // botones del hero: la página sube por completo
     try { el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'auto' }); } catch (e) {}
   }
   function navDefault() {                        // primer elemento al que mandar el foco en esta pantalla
@@ -10438,6 +10459,7 @@ switchProfileBtn?.addEventListener("click", (e) => {
     pool.sort((x, y) => (Math.round(x.r.top / 40) - Math.round(y.r.top / 40)) || (x.r.left - y.r.left));
     focusEl((pref || pool[0]).el);
   }
+  const searchOv0 = () => document.getElementById('search-overlay');
   function navMove(dir) {
     const list = cands(); if (!list.length) return false;
     const cur = document.activeElement;
@@ -10457,6 +10479,15 @@ switchProfileBtn?.addEventListener("click", (e) => {
       if ((dir === 'ArrowLeft' || dir === 'ArrowRight') && !overlap) continue;   // horizontal: solo la misma fila; si no hay nada, es el borde
       const score = prim + sec * (overlap ? 0.6 : 3);
       if (score < bs) { bs = score; best = c; }
+    }
+    if (!best && (dir === 'ArrowLeft' || dir === 'ArrowRight') && (overlayRoot() === searchOv0() || overlayRoot() === document.getElementById('profile-edit-screen'))) {   // buscador: pasar del teclado a los resultados (y viceversa) aunque no estén a la misma altura
+      for (const c of list) {
+        if (c === from) continue;
+        const dx = c.r.left + c.r.width / 2 - ax, dy = c.r.top + c.r.height / 2 - ay;
+        if (dir === 'ArrowRight' ? dx <= 4 : dx >= -4) continue;
+        const score = Math.abs(dx) + Math.abs(dy) * 2;
+        if (score < bs) { bs = score; best = c; }
+      }
     }
     if (best && (dir === 'ArrowUp' || dir === 'ArrowDown')) {        // al entrar a otra fila, volver a la última tarjeta que tenía el foco
       const sc = hScroller(best.el), m = sc && sc._mzLast;
@@ -10562,6 +10593,36 @@ switchProfileBtn?.addEventListener("click", (e) => {
     tvkText.textContent = searchInp.value;
     setTimeout(() => focusEl(kb.querySelector('.tvk')), 140);          // el foco empieza en la tecla "a"
   });
+
+
+  // ── Teclado propio también al crear / editar un perfil ──
+  (function () {
+    const scr = document.getElementById('profile-edit-screen'), inp = document.getElementById('profile-edit-name');
+    if (!scr || !inp) return;
+    inp.readOnly = true; inp.setAttribute('inputmode', 'none');           // sin teclado del sistema
+    const pk = document.createElement('div');
+    pk.id = 'tv-kb2';
+    const PK = 'abcdefghijklmnñopqrstuvwxyzáéíóú'.split('');
+    pk.innerHTML = '<div class="tvk-grid">' +
+      PK.map(c => '<button type="button" class="tvk" data-k="' + c + '">' + c + '</button>').join('') +
+      '<button type="button" class="tvk wide" data-k="space">Espacio</button>' +
+      '<button type="button" class="tvk wide" data-k="del">⌫ Borrar</button>' +
+      '<button type="button" class="tvk wide" data-k="clear">Limpiar</button></div>';
+    scr.appendChild(pk);
+    function pkKey(k) {
+      let v = inp.value;
+      const max = Number(inp.getAttribute('maxlength')) || 24;
+      if (k === 'del') v = v.slice(0, -1);
+      else if (k === 'clear') v = '';
+      else if (k === 'space') { if (v && !v.endsWith(' ') && v.length < max) v += ' '; }
+      else if (v.length < max) v += (!v || v.endsWith(' ')) ? k.toUpperCase() : k;   // mayúscula al empezar cada palabra
+      inp.value = v;
+      inp.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    pk.addEventListener('click', (e) => { const b = e.target.closest('.tvk'); if (b) pkKey(b.dataset.k); });
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Backspace') { e.preventDefault(); e.stopPropagation(); pkKey('del'); } }, true);   // teclado físico
+    watchOverlay(scr, () => scr.classList.contains('open'), () => setTimeout(() => focusEl(pk.querySelector('.tvk')), 160));
+  })();
 
   // Control remoto Samsung (Tizen): códigos propios para Atrás y las teclas multimedia
   const TIZEN_KEYS = { 415: 'MediaPlay', 19: 'MediaPause', 10252: 'MediaPlayPause', 417: 'MediaFastForward', 412: 'MediaRewind' };
