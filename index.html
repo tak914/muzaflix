@@ -5687,7 +5687,7 @@ async function loadHeroFeatured() {
 
           // Si encontramos un logo válido, armamos la URL completa
           if (selectedLogo && selectedLogo.file_path) {
-            logoUrl = `${IMG_BASE}${selectedLogo.file_path}`;
+            logoUrl = `${IS_TV_MODE ? "https://image.tmdb.org/t/p/w500" : IMG_BASE}${selectedLogo.file_path}`;
           }
         }
       }
@@ -5696,7 +5696,7 @@ async function loadHeroFeatured() {
     }
 
     // ─── Pre-cargar la imagen antes de la transición ───
-    const nextImgUrl = featured.backdrop_path ? `${IMG_LG}${featured.backdrop_path}` : null;
+    const nextImgUrl = featured.backdrop_path ? `${IS_TV_MODE ? "https://image.tmdb.org/t/p/original" : IMG_LG}${featured.backdrop_path}` : null;
     if (nextImgUrl) {
       await new Promise(resolve => {
         const img = new Image();
@@ -10118,6 +10118,25 @@ switchProfileBtn?.addEventListener("click", (e) => {
   body.tv-mode .hero-image-side::after {
     background: linear-gradient(to bottom, rgba(var(--bg-rgb),0) 62%, var(--bg) 100%),
                 linear-gradient(to right, rgba(var(--bg-rgb),0.98) 0%, rgba(var(--bg-rgb),0.92) 18%, rgba(var(--bg-rgb),0.75) 35%, rgba(var(--bg-rgb),0.45) 52%, rgba(var(--bg-rgb),0.15) 70%, transparent 100%) !important; }
+
+  /* TV: imagen del hero alineada arriba (no se corta la parte superior) */
+  body.tv-mode .hero-featured { background-position: center top !important; }
+  body.tv-mode .hero-image-side img { object-position: center top !important; }
+
+  /* TV: logo del título más grande */
+  body.tv-mode #hero-title img { height: 200px !important; max-height: 26vh !important; width: auto !important; max-width: 100% !important;
+    object-fit: contain !important; object-position: left center; }
+
+  /* TV: selección de perfil más grande */
+  body.tv-mode #profile-screen { gap: 56px; }
+  body.tv-mode .profile-title { font-size: 4.5rem; }
+  body.tv-mode #profile-list { gap: 52px; max-width: 90vw; }
+  body.tv-mode .profile-card { gap: 18px; }
+  body.tv-mode .profile-avatar-img,
+  body.tv-mode .profile-card-add .profile-avatar-add { width: 190px; height: 190px; border-radius: 28px; }
+  body.tv-mode .profile-card-add .profile-avatar-add { font-size: 4.2rem; }
+  body.tv-mode .profile-name { font-size: 1.35rem; max-width: 190px; }
+  body.tv-mode #edit-profiles-btn { font-size: 1.1rem; padding: 14px 40px; }
 </style>
 <script>
 (function () {
