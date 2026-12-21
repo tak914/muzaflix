@@ -10123,6 +10123,14 @@ switchProfileBtn?.addEventListener("click", (e) => {
   body.tv-mode .hero-featured { background-position: center top !important; }
   body.tv-mode .hero-image-side img { object-position: center top !important; }
 
+  /* TV: crecimiento suave al enfocar (solo transform, liviano) */
+  body.tv-mode .card,
+  body.tv-mode .profile-card,
+  body.tv-mode button { transition: transform .15s ease-out !important; }
+  body.tv-mode .card:hover, body.tv-mode .card:focus, body.tv-mode .card:focus-within { transform: scale(1.08) !important; position: relative; z-index: 2; }
+  body.tv-mode .profile-card:focus, body.tv-mode .profile-card:focus-within { transform: scale(1.1); }
+  body.tv-mode button:focus { transform: scale(1.06); }
+
   /* TV: textos y logo del hero un poco más abajo */
   body.tv-mode .hero-content { position: relative; top: 60px; }
 

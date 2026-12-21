@@ -901,6 +901,10 @@
       const clean = () => { clearTimeout(timer); if (stop) stop(); };
       $('tvalt').onclick = () => { clean(); box.remove(); document.getElementById('btnOpenLogin')?.click(); };
       $('tvalt').focus();
+      $('tvalt').style.transition = 'transform .15s ease-out';
+      $('tvalt').onfocus = () => $('tvalt').style.transform = 'scale(1.08)';
+      $('tvalt').onblur = () => $('tvalt').style.transform = '';
+      $('tvalt').onfocus();
       const start = async () => {
         clean();
         try {
