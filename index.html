@@ -2602,6 +2602,86 @@ border-right: 1px solid rgba(255,255,255,0.06);
   </style>
 </head>
 <body>
+<script>
+/* Intro de Muzaflix (celular, PC y TV; una vez por apertura) */
+(function () {
+  try { if (sessionStorage.getItem('mzxIntro')) return; sessionStorage.setItem('mzxIntro', '1'); } catch (e) {}
+  const box = document.createElement('div');
+  box.id = 'mzx-intro';
+  document.body.appendChild(box);
+  const block = e => { e.preventDefault(); e.stopImmediatePropagation(); };
+  window.addEventListener('keydown', block, true);
+function sound() {
+  const R = 22050, d = new Float32Array(R * 4.5);
+  // fn(t) da la frecuencia en cada instante
+  const tone = (at, dur, vol, fn, env) => {
+    let ph = 0;
+    for (let i = 0; i < dur * R; i++) {
+      const j = Math.floor(at * R) + i, t = i / R;
+      ph += 2 * Math.PI * fn(t) / R;
+      if (j < d.length) d[j] += vol * env(t / dur) * Math.sin(ph);
+    }
+  };
+  const fade = p => Math.min(1, p * 150) * Math.pow(1 - p, 2.5);
+  const swell = p => Math.min(1, p * 8) * Math.pow(1 - p, 1.8);
+  tone(.2, 1, .14, t => 40 + 90 * t * t, p => p * p * Math.min(1, (1 - p) * 25));   // succión previa
+  tone(1.2, 2.6, .6, t => 36.7 + 90 * Math.exp(-t * 14), fade);                     // golpe profundo
+  tone(1.2, .18, .3, t => 180 - 500 * t, fade);                                     // pegada seca
+  [73.4, 110, 146.8, 220].forEach(f => [1, 2, 3, 4, 5].forEach(h => [-.4, .4].forEach(x =>
+    tone(1.22, 3, .05 / (h * h) + .006 / h, () => f * h + x * h, swell))));         // bronces y cuerdas
+  [587.3, 880].forEach((f, i) => tone(1.9 + i * .15, 2, .03, t => f + 2 * Math.sin(t * 30), swell)); // aura
+  for (let i = R * .23 | 0; i < d.length; i++) d[i] += d[i - (R * .23 | 0)] * .3;   // eco de sala
+  const w = new DataView(new ArrayBuffer(44 + d.length * 2));
+  const txt = (o, s) => [...s].forEach((c, i) => w.setUint8(o + i, c.charCodeAt(0)));
+  txt(0, 'RIFF'); w.setUint32(4, 36 + d.length * 2, true); txt(8, 'WAVEfmt ');
+  w.setUint32(16, 16, true); w.setUint16(20, 1, true); w.setUint16(22, 1, true);
+  w.setUint32(24, R, true); w.setUint32(28, R * 2, true); w.setUint16(32, 2, true); w.setUint16(34, 16, true);
+  txt(36, 'data'); w.setUint32(40, d.length * 2, true);
+  d.forEach((v, i) => w.setInt16(44 + i * 2, Math.tanh(v) * 32000, true));
+  return new Audio(URL.createObjectURL(new Blob([w], { type: 'audio/wav' })));
+}
+
+  const start = () => {
+    const css = getComputedStyle(document.documentElement);
+    const rgb = (n, d) => (css.getPropertyValue(n).trim() || d).slice(1).match(/../g).map(h => parseInt(h, 16));
+    const a = rgb('--accent', '#00ff66'), b = rgb('--accent2', '#00b3ff');
+    let audio = null;
+    try { audio = sound(); } catch (e) {}
+    box.innerHTML = `<style>#mzx-intro { position: fixed; inset: 0; z-index: 2147483600; background: #000; display: flex; align-items: center; justify-content: center; overflow: hidden; animation: mzx-out .7s 3.8s forwards; }
+#mzx-intro > * { position: absolute; }
+#mzx-intro .aura { width: 130vw; height: 130vw; border-radius: 50%; opacity: 0;
+  background: radial-gradient(closest-side, rgba(var(--accent-rgb),.34), rgba(0,179,255,.14) 45%, transparent 75%);
+  animation: mzx-aura 3.2s 1.15s ease-out forwards; }
+#mzx-intro .line { width: 90vw; height: 3px; background: linear-gradient(90deg, transparent, var(--accent), #fff, var(--accent2), transparent);
+  opacity: 0; animation: mzx-line 1.35s ease-in forwards; }
+#mzx-intro .word { display: flex; font: 400 15vw/1.1 "Bebas Neue", sans-serif; letter-spacing: .06em; opacity: 0;
+  animation: mzx-hit .6s 1.2s cubic-bezier(.1,.8,.2,1) forwards, mzx-push 3s 1.8s linear forwards; }
+#mzx-intro .word span { position: relative; }
+#mzx-intro .word span::after { content: attr(data-c); position: absolute; left: 0; top: 0; color: #fff; opacity: 0;
+  text-shadow: 0 0 .25em var(--accent); animation: mzx-shine .6s ease-in-out forwards; animation-delay: var(--d); }
+#mzx-intro .flash { inset: 0; background: #dfffea; opacity: 0; animation: mzx-flash .7s 1.2s ease-out; }
+@keyframes mzx-line { 0% { opacity: 0; transform: scaleX(0); } 40% { opacity: 1; } 88% { opacity: 1; transform: scaleX(1); } 100% { opacity: 0; transform: scaleX(1.2) scaleY(5); } }
+@keyframes mzx-hit { from { opacity: 0; transform: scale(1.7); } to { opacity: 1; transform: scale(1); } }
+@keyframes mzx-push { from { opacity: 1; transform: scale(1); } to { opacity: 1; transform: scale(1.09); } }
+@keyframes mzx-shine { 50% { opacity: 1; } }
+@keyframes mzx-flash { 0% { opacity: .18; } 100% { opacity: 0; } }
+@keyframes mzx-aura { 0% { opacity: 0; transform: scale(.4); } 25% { opacity: 1; } 100% { opacity: .35; transform: scale(1.15); } }
+@keyframes mzx-out { to { opacity: 0; visibility: hidden; } }
+</style><div class="aura"></div><div class="line"></div><div class="word">` +
+      [...'MUZAFLIX'].map((c, i) => `<span data-c="${c}" style="--d:${1.9 + i * .08}s;color:rgb(${a.map((v, k) => Math.round(v + (b[k] - v) * i / 7))})">${c}</span>`).join('') +
+      '</div><div class="flash"></div>';
+    const t0 = Date.now();
+    if (audio) {
+      audio.play().catch(() => {
+        // Celular / PC bloquean el audio automático: si tocan la pantalla, suena sincronizado
+        box.onpointerup = () => { audio.currentTime = (Date.now() - t0) / 1000; audio.play().catch(() => {}); };
+      });
+    }
+    setTimeout(() => { box.remove(); window.removeEventListener('keydown', block, true); if (audio) audio.pause(); }, 4600);
+  };
+  setTimeout(start, 50);   // primero se pinta el fondo negro
+})();
+</script>
 
 <div id="profile-screen">
   <!-- Cuenta Firebase — esquina superior derecha -->
@@ -10541,11 +10621,38 @@ switchProfileBtn?.addEventListener("click", (e) => {
     }
     return false;
   }
+  let exitBox = null, exitPrev = null;
+  function closeExit() { exitBox.remove(); exitBox = null; if (exitPrev) exitPrev.focus(); }
+  function quitApp() {
+    if (window.MuzaApp) MuzaApp.exit();
+    else if (window.tizen && tizen.application) tizen.application.getCurrentApplication().exit();
+    else window.close();
+  }
+  function askExit() {
+    exitPrev = document.activeElement;
+    exitBox = document.createElement('div');
+    exitBox.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:32px;color:#fff';
+    exitBox.innerHTML = '<h2>¿Salir de Muzaflix?</h2><div style="display:flex;gap:28px"><button>Cancelar</button><button>Salir</button></div>';
+    const [no, yes] = exitBox.querySelectorAll('button');
+    [no, yes].forEach(b => { b.style.cssText = 'font:inherit;padding:14px 44px;border-radius:8px;border:0;background:#222;color:#fff'; b.onfocus = () => b.style.background = '#0a7a35'; b.onblur = () => b.style.background = '#222'; });
+    no.onclick = closeExit; yes.onclick = quitApp;
+    document.body.appendChild(exitBox); no.focus();
+  }
+
   function navKeys(e, k, isBack, isOk) {
+    if (exitBox) {
+      e.preventDefault(); e.stopPropagation();
+      const [no, yes] = exitBox.querySelectorAll('button');
+      if (isBack) closeExit();
+      else if (k === 'ArrowLeft') no.focus();
+      else if (k === 'ArrowRight') yes.focus();
+      else if (isOk) document.activeElement.click();
+      return;
+    }
     const ae = document.activeElement, typing = ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && !ae.readOnly;
     if (isBack) {
       if (navBack()) { e.preventDefault(); e.stopPropagation(); }
-      else if (window.tizen && tizen.application) { try { tizen.application.getCurrentApplication().exit(); } catch (err) {} }   // sin nada que cerrar: sale de la app
+      else askExit();   // sin nada que cerrar: preguntar antes de salir
       return;
     }
     if (typing && (k === 'ArrowLeft' || k === 'ArrowRight' || (isOk && ae.tagName !== 'SELECT'))) return;   // dejar escribir
