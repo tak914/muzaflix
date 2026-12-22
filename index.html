@@ -10879,7 +10879,6 @@ if (isTV) {
     close();
     const svg = d => `<svg viewBox="0 0 24 24">${d}</svg>`;
     const PAUSA = svg('<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>'), SEGUIR = svg('<path d="M7 4l13 8-13 8z"/>');
-    const HINT = 'Deslizá para moverte · tocá para aceptar';
     panel = document.createElement('div');
     panel.id = 'rm';
     panel.innerHTML = `<style>
@@ -10905,7 +10904,13 @@ if (isTV) {
       #rm .transport{display:flex;justify-content:center;align-items:center;gap:36px;margin:4px 0 20px}
       #rm .transport button{font-size:.8rem;font-weight:600}
       #rm .transport [data-p] svg{width:40px;height:40px;fill:currentColor;stroke:none}
-      #rm .pad{height:230px;margin-top:18px;border-radius:24px;background:#151517;display:flex;align-items:center;justify-content:center;color:#55555a;font-size:.8rem;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
+      #rm .dpad{position:relative;width:230px;height:230px;margin:18px auto 0;border-radius:50%;background:#151517}
+      #rm .dpad button{position:absolute;width:72px;height:72px;padding:0;border-radius:50%}
+      #rm .dpad [data-k=ArrowUp]{top:4px;left:79px}
+      #rm .dpad [data-k=ArrowDown]{bottom:4px;left:79px}
+      #rm .dpad [data-k=ArrowLeft]{left:4px;top:79px}
+      #rm .dpad [data-k=ArrowRight]{right:4px;top:79px}
+      #rm .dpad [data-k=Enter]{top:73px;left:73px;width:84px;height:84px;background:#2c2c30;font-weight:600}
       #rm .nav{display:flex;justify-content:space-around;margin-top:18px}
       #rm .nav button{flex-direction:column;gap:4px;width:80px;font-size:.7rem;color:#b5b5ba}
       #rm .search{width:100%;margin-top:14px;padding:13px 16px;border:0;border-radius:14px;background:#151517;color:#f5f5f5;font:inherit;outline:none}
@@ -10932,7 +10937,13 @@ if (isTV) {
           <button type="button" data-j="10" aria-label="Adelantar 10 segundos">+10</button>
         </div>
       </div>
-      <div class="pad">${HINT}</div>
+      <div class="dpad">
+        <button type="button" data-k="ArrowUp" aria-label="Arriba">${svg('<path d="M6 15l6-6 6 6"/>')}</button>
+        <button type="button" data-k="ArrowLeft" aria-label="Izquierda">${svg('<path d="M15 6l-6 6 6 6"/>')}</button>
+        <button type="button" data-k="Enter">OK</button>
+        <button type="button" data-k="ArrowRight" aria-label="Derecha">${svg('<path d="M9 6l6 6-6 6"/>')}</button>
+        <button type="button" data-k="ArrowDown" aria-label="Abajo">${svg('<path d="M6 9l6 6 6-6"/>')}</button>
+      </div>
       <div class="nav">
         <button type="button" data-back>${svg('<path d="M10 6l-6 6 6 6M4 12h16"/>')}Atrás</button>
         <button type="button" data-search>${svg('<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>')}Buscar</button>
@@ -10951,22 +10962,7 @@ if (isTV) {
     search.oninput = () => { clearTimeout(timer); timer = setTimeout(() => tell({ text: search.value }), 350); };
     search.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') search.blur(); };
 
-    // Zona táctil: deslizar = flechas, tocar = OK
-    const pad = q('.pad');
-    let from = null, hintTimer;
-    pad.onpointerdown = e => { from = [e.clientX, e.clientY]; pad.setPointerCapture(e.pointerId); };
-    pad.onpointercancel = () => { from = null; };
-    pad.onpointerup = e => {
-      if (!from) return;
-      const x = e.clientX - from[0], y = e.clientY - from[1];
-      from = null;
-      const [key, label] = Math.max(Math.abs(x), Math.abs(y)) < 25 ? ['Enter', 'OK']
-        : Math.abs(x) > Math.abs(y) ? (x > 0 ? ['ArrowRight', 'Derecha'] : ['ArrowLeft', 'Izquierda'])
-        : (y > 0 ? ['ArrowDown', 'Abajo'] : ['ArrowUp', 'Arriba']);
-      tell({ key });
-      pad.textContent = label;
-      clearTimeout(hintTimer); hintTimer = setTimeout(() => { pad.textContent = HINT; }, 900);
-    };
+    panel.querySelectorAll('[data-k]').forEach(b => b.onclick = () => tell({ key: b.dataset.k }));
     document.body.appendChild(panel);
 
     const pl = q('[data-play]'), bar = pl.querySelector('input'), art = pl.querySelector('.art');
@@ -11025,7 +11021,7 @@ if (isTV) {
     playBtn.onclick = () => { if (!st) return; st.t = pos(); at = Date.now(); st.paused = !st.paused; tell({ player: 'toggle' }); paint(); };
     const tick = setInterval(paint, 1000);
     const off = onValue(ref(db, `devices/${uid}/${id}/state`), s => { st = s.val(); at = Date.now(); paint(); });
-    stopWait = () => { off(); clearInterval(tick); clearTimeout(timer); clearTimeout(hintTimer); };
+    stopWait = () => { off(); clearInterval(tick); clearTimeout(timer); };
   };
   // Botón flotante: aparece solo cuando hay una tele abierta
   const fab = document.createElement('button');
