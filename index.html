@@ -10787,10 +10787,10 @@ switchProfileBtn?.addEventListener("click", (e) => {
 })();
 </script>
 <script type="module">
-/* Enviar a la tele (etapa 1) */
+/* Enviar a la tele (envío y control remoto) */
 import { getApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getDatabase, ref, get, set, remove, push, onValue, onDisconnect } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import { getDatabase, ref, get, set, remove, push, onValue, onChildAdded, onDisconnect } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
 const app = getApp();
 const auth = getAuth(app);
@@ -10810,16 +10810,22 @@ if (isTV) {
       await onDisconnect(me).remove();
       set(me, { name: /Tizen/i.test(navigator.userAgent) ? 'TV Samsung' : 'Android TV' });
     }));
-    stops.push(onValue(cmd, s => {
+    const openItem = item => {
+      const p = document.getElementById('profile-screen');
+      if (p && getComputedStyle(p).display !== 'none' && getComputedStyle(p).visibility !== 'hidden') return setTimeout(() => openItem(item), 1000);
+      window.openModal(JSON.parse(item));
+    };
+    stops.push(onChildAdded(cmd, s => {
       const c = s.val();
-      if (!c) return;
-      remove(cmd);
-      const open = () => {
-        const p = document.getElementById('profile-screen');
-        if (p && getComputedStyle(p).display !== 'none' && getComputedStyle(p).visibility !== 'hidden') return setTimeout(open, 1000); // espera a que elijan perfil
-        window.openModal(JSON.parse(c.item));
-      };
-      open();
+      remove(s.ref);
+      if (c.item) openItem(c.item);
+      else if (c.key) (document.activeElement || document.body).dispatchEvent(new KeyboardEvent('keydown', { key: c.key, bubbles: true, cancelable: true }));
+      else if (typeof c.text === 'string') {
+        const input = document.getElementById('search-overlay-input');
+        if (document.getElementById('search-overlay').style.display === 'none') openSearchOverlay();
+        input.value = c.text;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      }
     }));
     stops.push(() => remove(me));
   });
@@ -10842,10 +10848,51 @@ if (isTV) {
   const send = async (uid, id, item) => {
     if (stopWait) stopWait(); stopWait = null;
     try {
-      await set(ref(db, `devices/${uid}/${id}/cmd`), { item, at: Date.now() });
-      show('¡Enviado! Mirá tu tele.');
+      await push(ref(db, `devices/${uid}/${id}/cmd`), { item });
+      close();
+      remote(uid, id);
     } catch (e) { show('No se pudo enviar. Revisá tu conexión.'); }
   };
+  const remote = (uid, id) => {
+    close();
+    panel = document.createElement('div');
+    panel.style.cssText = 'position:fixed;inset:0;z-index:100000;background:#060a06;color:#fff;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:18px;padding:24px';
+    panel.innerHTML = `<style>#rc button{font:600 1.1rem sans-serif;border:0;border-radius:14px;background:#1b221b;color:#fff;min-height:64px;touch-action:manipulation}
+      #rc button:active{background:var(--accent);color:#000}#rc{display:grid;grid-template-columns:repeat(3,84px);gap:10px}</style>
+      <p>Controlando tu tele</p>
+      <input placeholder="Buscar en la tele…" style="font:inherit;width:100%;max-width:300px;padding:14px;border-radius:10px;border:1px solid var(--accent);background:#111;color:#fff">
+      <div id="rc"><span></span><button data-k="ArrowUp">▲</button><span></span>
+      <button data-k="ArrowLeft">◀</button><button data-k="Enter">OK</button><button data-k="ArrowRight">▶</button>
+      <span></span><button data-k="ArrowDown">▼</button><span></span>
+      <button data-k="GoBack">Atrás</button><span></span><button data-x>Cerrar</button></div>`;
+    const tell = data => push(ref(db, `devices/${uid}/${id}/cmd`), data).catch(() => {});
+    panel.querySelectorAll('[data-k]').forEach(b => b.onclick = () => tell({ key: b.dataset.k }));
+    panel.querySelector('[data-x]').onclick = close;
+    let timer;
+    const input = panel.querySelector('input');
+    input.oninput = () => { clearTimeout(timer); timer = setTimeout(() => tell({ text: input.value }), 350); };
+    input.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') input.blur(); };
+    document.body.appendChild(panel);
+  };
+  // Botón flotante: aparece solo cuando hay una tele abierta
+  const fab = document.createElement('button');
+  fab.type = 'button';
+  fab.textContent = '🎮 Control';
+  fab.style.cssText = 'position:fixed;right:16px;bottom:calc(90px + env(safe-area-inset-bottom,0px));z-index:9000;display:none;font:600 1rem sans-serif;padding:12px 18px;border-radius:30px;border:0;background:var(--accent);color:#000';
+  document.body.appendChild(fab);
+  let stopList = null;
+  onAuthStateChanged(auth, user => {
+    if (stopList) stopList(); stopList = null;
+    fab.style.display = 'none';
+    if (!user) return;
+    stopList = onValue(ref(db, `devices/${user.uid}`), s => {
+      const tvs = Object.entries(s.val() || {}).filter(([, d]) => d.name);
+      fab.style.display = tvs.length ? 'block' : 'none';
+      fab.onclick = () => tvs.length === 1 ? remote(user.uid, tvs[0][0])
+        : show('¿A qué tele?', tvs.map(([id, d], i) => [`${d.name} ${i + 1}`, () => remote(user.uid, id)]));
+    });
+  });
+
   const start = () => {
     const user = auth.currentUser;
     if (!user) return show('Iniciá sesión para enviar a tu tele.');
@@ -10862,7 +10909,6 @@ if (isTV) {
       if (!tvs.length) show('Abrí Muzaflix en tu tele (o instalá la app) con esta misma cuenta. Se enviará apenas se conecte.');
       else if (tvs.length === 1) send(user.uid, tvs[0][0], item);
       else show('¿A qué tele?', tvs.map(([id, d], i) => [`${d.name} ${i + 1}`, () => send(user.uid, id, item)]));
-
     }, () => show('Sin permiso. Revisá las reglas de Realtime Database.'));
   };
   const btn = document.createElement('button');
