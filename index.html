@@ -6812,6 +6812,8 @@ init();
 loadHeroFeatured();
 // Cambiar hero automáticamente cada 25 segundos
 setInterval(() => {
+  // En la tele, no cambiar la portada mientras hay un video cargado (ahorra memoria)
+  if (IS_TV_MODE && document.getElementById('movie-frame')?.getAttribute('src')) return;
   loadHeroFeatured();
 }, IS_TV_MODE ? 45000 : 25000);
     /* ─── PWA ────────────────────────────────────────────── */
