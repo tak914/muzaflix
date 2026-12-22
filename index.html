@@ -8711,12 +8711,22 @@ switchProfileBtn?.addEventListener("click", (e) => {
     }
 
     // Reproductor BingeAPI (modo TV): no se le puede preguntar el estado, así que se usa el último evento recibido.
-    const PARTY_SERVER = IS_TV_MODE ? 'bingeapi' : 'cinesrc';   // servidor con el que se mira en grupo
+    // Servidores con control remoto. La sala usa el que tenga elegido quien la crea.
+    const PARTY_SERVERS = { cinesrc: 'Servidor 1', bingeapi: 'Servidor 4' };
+    const partyServer = (s) => IS_TV_MODE ? 'bingeapi' : (PARTY_SERVERS[s] ? s : 'cinesrc');
+
+    // Último estado conocido de BingeAPI (se sigue aunque todavía no haya sala)
+    let bn = { t: 0, at: Date.now(), paused: true, stalled: false, seen: false };
+    const bnNow = () => bn.t + (bn.paused || bn.stalled ? 0 : Math.max(0, (Date.now() - bn.at) / 1000));
+    const bnSet = (t) => { bn.t = t; bn.at = Date.now(); };
+    // Cada recarga del iframe empieza de cero: hay que esperar su primer evento
+    new MutationObserver(() => { bn = { t: 0, at: Date.now(), paused: true, stalled: false, seen: false }; })
+      .observe($('movie-frame'), { attributes: true, attributeFilter: ['src'] });
     function bnCmd(command, args) {
       if (command === 'getCurrentTime' || command === 'getPaused') {
         if (!party || !party.pend) return;
-        if (command === 'getCurrentTime') party.pend.t = (party.curTime || 0) + (party.paused ? 0 : Math.max(0, (Date.now() - (party.curAtB || Date.now())) / 1000));
-        else party.pend.p = !!party.paused;
+        if (command === 'getCurrentTime') party.pend.t = bnNow();
+        else party.pend.p = bn.paused;
         flushPend();
         return;
       }
@@ -8724,14 +8734,26 @@ switchProfileBtn?.addEventListener("click", (e) => {
     }
     function onBinge(ev) {
       try { if (!new URL(ev.origin).hostname.endsWith('bingeapi.st')) return; } catch (e) { return; }
-      const d = ev.data;
-      if (!party) return;
-      if (!party.ready) onReady();   // el primer evento del player = ya acepta comandos
+      if (ev.source !== $('movie-frame').contentWindow) return;
+      const d = ev.data, first = !bn.seen;
+      bn.seen = true;
       switch (d.event) {
-        case 'time':  party.curTime = Number(d.info) || 0; party.curAtB = Date.now(); break;
-        case 'play':  party.paused = false; party.curAtB = Date.now(); hudShow(); if (!eatEv('play')) localChange(); break;
-        case 'pause': party.paused = true; hudShow(); if (!eatEv('pause')) localChange(); break;
-        case 'seek':  party.curTime = Number(d.info) || 0; party.curAtB = Date.now(); if (!eatEv('seeked')) localChange(); break;
+        case 'time':      bnSet(Number(d.info) || 0); bn.stalled = false; break;
+        case 'seek':      bnSet(Number(d.info) || 0); break;
+        case 'play':      bnSet(bnNow()); bn.paused = false; break;
+        case 'pause':
+        case 'ended':     bnSet(bnNow()); bn.paused = true; break;
+        case 'buffering': bnSet(bnNow()); bn.stalled = !!d.info; break;
+      }
+      if (!party) return;
+      party.curTime = bnNow(); party.paused = bn.paused;
+      if (first) onReady();   // el primer evento del player = ya acepta comandos
+      switch (d.event) {
+        case 'play':  hudShow(); if (!eatEv('play')) localChange(); break;
+        case 'pause': hudShow(); if (!eatEv('pause')) localChange(); break;
+        case 'seek':  if (!eatEv('seeked')) localChange(); break;
+        // Con la duración ya cargada el salto sí se aplica: se re-sincroniza a quien acaba de entrar
+        case 'duration': if (!party.isHost && party.roomState) applyState(party.roomState, true); break;
       }
     }
     function cmd(command, args) {
@@ -8778,6 +8800,7 @@ switchProfileBtn?.addEventListener("click", (e) => {
       const target = Number(st.time || 0) + lat;
       const nowA = Date.now();
       party.applyUntil = nowA + 1500;
+      if (currentServer === 'bingeapi') party.curTime = bnNow();
       const drift = Math.abs(party.curTime - target);
       // Máximo un seek cada 4 s (salvo "Sincronizar"): corta cualquier repetición de segundos
       if ((drift > (st.playing ? 2.5 : 0.7) && nowA - (party.lastSeekAt || 0) > 4000) || force) {
@@ -8868,10 +8891,10 @@ switchProfileBtn?.addEventListener("click", (e) => {
       try { window.loadTVEpisode(s, e); } finally { party.remoteEp = false; }
     }
 
-    // ── Solo Servidor 1 en grupo (es el único con control remoto) ──
+    // ── En grupo no se cambia de reproductor: todos usan el de la sala ──
     const origSelectServer = window.selectServer;
     window.selectServer = function (server) {
-      if (party && server !== 'cinesrc') { toast('Solo Servidor 1', 'El modo grupo necesita el Servidor 1 para mantener a todos sincronizados.'); return; }
+      if (party && server !== party.server) { toast('Reproductor de la sala', 'Para cambiarlo, salí de la sala, elegí otro y creá una nueva.'); return; }
       return origSelectServer.apply(this, arguments);
     };
 
@@ -9016,9 +9039,11 @@ switchProfileBtn?.addEventListener("click", (e) => {
     // ── Entrar / salir ──
     function enter(code, isHost, data) {
       const self = getSelf();
+      const server = partyServer(data.item && data.item.server);
       party = {
-        code, isHost, self, sid: Math.random().toString(36).slice(2, 8),
-        ready: isHost && currentServer === PARTY_SERVER, paused: true, curTime: 0, applyUntil: 0,
+        code, isHost, self, server, sid: Math.random().toString(36).slice(2, 8),
+        ready: isHost && currentServer === server && (server !== 'bingeapi' || bn.seen),
+        paused: server === 'bingeapi' ? bn.paused : true, curTime: server === 'bingeapi' ? bnNow() : 0, applyUntil: 0,
         lastRemote: null, remoteEp: false, epS: data.season || null, epE: data.episode || null,
         members: {}, unsubs: [], joinedAt: Date.now(), timers: [], lastStartId: (data.start && data.start.id) || null
       };
@@ -9047,7 +9072,7 @@ switchProfileBtn?.addEventListener("click", (e) => {
       party.timers.push(setInterval(presence, 20000));
       party.timers.push(setInterval(() => { if (party && party.isHost && party.ready && !party.paused) pushState(); }, 10000));
       P().sendMessage(code, { type: 'sys', text: self.name + ' se unió', ts: Date.now() }).catch(() => {});
-      if (currentServer !== PARTY_SERVER) { party.ready = false; origSelectServer(PARTY_SERVER); }
+      if (currentServer !== server) { party.ready = false; origSelectServer(server); }
       if (!party.ready) scheduleReadyFallback();
       else if (isHost) setTimeout(pushState, 600);
     }
@@ -9117,7 +9142,7 @@ switchProfileBtn?.addEventListener("click", (e) => {
     function startParty() {
       if (!party || !party.isHost) return;
       if (cdTimer) return;
-      if (currentServer !== PARTY_SERVER) { toast('Solo Servidor 1', 'Para empezar juntos hace falta el Servidor 1.'); return; }
+      if (currentServer !== party.server) { toast('Reproductor distinto', 'Volvé al ' + PARTY_SERVERS[party.server] + ' para empezar juntos.'); return; }
       const st = { id: Math.random().toString(36).slice(2, 8), at: Date.now(), time: 0, by: party.sid };
       party.lastStartId = st.id;
       P().update(party.code, { start: st }).catch(() => {});
@@ -9153,7 +9178,10 @@ switchProfileBtn?.addEventListener("click", (e) => {
         backdrop_path: it.backdrop_path, overview: it.overview, release_date: it.release_date,
         first_air_date: it.first_air_date, vote_average: it.vote_average
       }));
+      const server = partyServer(currentServer);
+      if (server !== currentServer) toast('Sala en Servidor 1', 'En grupo sólo funcionan los servidores 1 y 4.');
       const code = genCode();
+      item.server = server;   // va dentro de item para no agregar campos nuevos a la sala
       const data = { host: { uid: self.uid, name: self.name, avatar: self.avatar, key: self.key }, item, createdAt: Date.now(),
         state: { playing: false, time: 0, ts: Date.now(), by: 'init' } };
       if (currentType === 'tv') { data.season = Number(currentSeason) || 1; data.episode = Number(currentEpisode) || 1; }
@@ -9184,7 +9212,7 @@ switchProfileBtn?.addEventListener("click", (e) => {
       if (party) await leave(true);
       opening = true;
       try {
-        try { persistLastServer(data.item.id, PARTY_SERVER); } catch (e) {}
+        try { persistLastServer(data.item.id, partyServer(data.item.server)); } catch (e) {}
         const item = data.item; item._type = item._type || 'movie';
         await window.openModal(item);
       } finally { opening = false; }
