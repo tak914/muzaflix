@@ -10447,6 +10447,11 @@ switchProfileBtn?.addEventListener("click", (e) => {
   }
   const leavePlayer = () => { send('pause'); hide(); exitFs(); setTimeout(() => navDefault(), 200); };
   const jump = (to) => { to = Math.max(0, to); send('seek', Math.floor(to)); st.t = to; st.at = Date.now(); };
+  window.mzxTV = {   // estado y órdenes para el celular
+    state: () => backdrop.classList.contains('open') && srcOn() && st.dur ? { t: Math.floor(now()), dur: st.dur, paused: st.paused, title: (currentItem && (currentItem.title || currentItem.name)) || '' } : null,
+    toggle: () => { send('toggle'); st.t = now(); st.at = Date.now(); st.paused = !st.paused; },
+    seek: jump
+  };
   bar.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.c) return pickSub(b.dataset.c);
@@ -10819,6 +10824,8 @@ if (isTV) {
       const c = s.val();
       remove(s.ref);
       if (c.item) openItem(c.item);
+      else if (c.player) window.mzxTV?.toggle();
+      else if (typeof c.seek === 'number') window.mzxTV?.seek(c.seek);
       else if (c.key) (document.activeElement || document.body).dispatchEvent(new KeyboardEvent('keydown', { key: c.key, bubbles: true, cancelable: true }));
       else if (typeof c.text === 'string') {
         const input = document.getElementById('search-overlay-input');
@@ -10827,7 +10834,12 @@ if (isTV) {
         input.dispatchEvent(new Event('input', { bubbles: true }));
       }
     }));
-    stops.push(() => remove(me));
+    let last = 'null';
+    const beat = setInterval(() => {
+      const v = window.mzxTV?.state() || null, j = JSON.stringify(v);
+      if (j !== last) { last = j; set(ref(db, `devices/${user.uid}/${me.key}/state`), v).catch(() => {}); }
+    }, 2000);
+    stops.push(() => { clearInterval(beat); remove(me); });
   });
 } else {
   let stopWait = null, panel = null;
@@ -10860,6 +10872,11 @@ if (isTV) {
     panel.innerHTML = `<style>#rc button{font:600 1.1rem sans-serif;border:0;border-radius:14px;background:#1b221b;color:#fff;min-height:64px;touch-action:manipulation}
       #rc button:active{background:var(--accent);color:#000}#rc{display:grid;grid-template-columns:repeat(3,84px);gap:10px}</style>
       <p>Controlando tu tele</p>
+      <div id="pl" hidden style="width:100%;max-width:300px;text-align:center">
+        <b></b><input type="range" min="0" step="1" style="width:100%;accent-color:var(--accent)"><small></small>
+        <div style="display:flex;gap:10px;margin-top:8px"><button data-j="-10">⏪ 10</button><button data-p>⏯</button><button data-j="10">10 ⏩</button></div>
+      </div>
+      <style>#pl button{flex:1;font:600 1.1rem sans-serif;border:0;border-radius:14px;background:#1b221b;color:#fff;min-height:56px}#pl[hidden]{display:none}</style>
       <input placeholder="Buscar en la tele…" style="font:inherit;width:100%;max-width:300px;padding:14px;border-radius:10px;border:1px solid var(--accent);background:#111;color:#fff">
       <div id="rc"><span></span><button data-k="ArrowUp">▲</button><span></span>
       <button data-k="ArrowLeft">◀</button><button data-k="Enter">OK</button><button data-k="ArrowRight">▶</button>
@@ -10873,11 +10890,31 @@ if (isTV) {
     input.oninput = () => { clearTimeout(timer); timer = setTimeout(() => tell({ text: input.value }), 350); };
     input.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') input.blur(); };
     document.body.appendChild(panel);
+    const pl = panel.querySelector('#pl'), bar = pl.querySelector('input');
+    const fmt = t => { t = Math.max(0, Math.floor(t)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
+    let st = null, at = 0, dragging = false;
+    const pos = () => Math.min(st.dur, st.t + (st.paused ? 0 : (Date.now() - at) / 1000));
+    const paint = () => {
+      pl.hidden = !st;
+      if (!st) return;
+      pl.querySelector('b').textContent = st.title;
+      bar.max = st.dur;
+      if (!dragging) bar.value = pos();
+      pl.querySelector('small').textContent = `${fmt(bar.value)} / ${fmt(st.dur)}`;
+    };
+    const jumpTo = t => { if (!st) return; st.t = Math.max(0, Math.min(st.dur, t)); at = Date.now(); tell({ seek: st.t }); paint(); };
+    bar.oninput = () => { dragging = true; paint(); };
+    bar.onchange = () => { dragging = false; jumpTo(Number(bar.value)); };
+    pl.querySelectorAll('[data-j]').forEach(b => b.onclick = () => st && jumpTo(pos() + Number(b.dataset.j)));
+    pl.querySelector('[data-p]').onclick = () => { if (!st) return; st.t = pos(); at = Date.now(); st.paused = !st.paused; tell({ player: 'toggle' }); };
+    const tick = setInterval(paint, 1000);
+    const off = onValue(ref(db, `devices/${uid}/${id}/state`), s => { st = s.val(); at = Date.now(); paint(); });
+    stopWait = () => { off(); clearInterval(tick); };
   };
   // Botón flotante: aparece solo cuando hay una tele abierta
   const fab = document.createElement('button');
   fab.type = 'button';
-  fab.textContent = '🎮 Control';
+  fab.textContent = 'Control de TV';
   fab.style.cssText = 'position:fixed;right:16px;bottom:calc(90px + env(safe-area-inset-bottom,0px));z-index:9000;display:none;font:600 1rem sans-serif;padding:12px 18px;border-radius:30px;border:0;background:var(--accent);color:#000';
   document.body.appendChild(fab);
   let stopList = null;
@@ -10913,10 +10950,14 @@ if (isTV) {
   };
   const btn = document.createElement('button');
   btn.type = 'button';
-  btn.textContent = '📺 Enviar a la tele';
-  btn.style.cssText = 'font:inherit;padding:10px 18px;border-radius:8px;border:1px solid var(--accent);background:transparent;color:#fff;cursor:pointer';
+  btn.id = 'cast-btn';
+  btn.title = 'Enviar a la tele';
+  btn.setAttribute('aria-label', 'Enviar a la tele');
+  btn.innerHTML = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 8V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5M3 12a8 8 0 0 1 8 8M3 16a4 4 0 0 1 4 4M3 20h.01"/></svg>';
+  btn.className = 'action-btn';   // mismo estilo que «Mi lista»
+  btn.insertAdjacentHTML('beforeend', '<span>Enviar a TV</span>');
   btn.onclick = start;
-  document.querySelector('.modal-actions')?.appendChild(btn);
+  document.getElementById('fav-btn')?.after(btn);
 }
 </script>
 </body>
