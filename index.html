@@ -10818,7 +10818,15 @@ if (isTV) {
     const openItem = item => {
       const p = document.getElementById('profile-screen');
       if (p && getComputedStyle(p).display !== 'none' && getComputedStyle(p).visibility !== 'hidden') return setTimeout(() => openItem(item), 1000);
+      document.activeElement?.blur();   // suelta el foco de lo que quedaba detrás
+      window.focus();
       window.openModal(JSON.parse(item));
+      // Lleva el foco del control remoto adentro de la ficha
+      setTimeout(() => {
+        const box = document.querySelector('.modal-actions');
+        const target = box && [...box.querySelectorAll('button')].find(b => b.offsetParent);
+        (target || document.getElementById('close-btn'))?.focus();
+      }, 900);
     };
     stops.push(onChildAdded(cmd, s => {
       const c = s.val();
