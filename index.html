@@ -10448,7 +10448,7 @@ switchProfileBtn?.addEventListener("click", (e) => {
   const leavePlayer = () => { send('pause'); hide(); exitFs(); setTimeout(() => navDefault(), 200); };
   const jump = (to) => { to = Math.max(0, to); send('seek', Math.floor(to)); st.t = to; st.at = Date.now(); };
   window.mzxTV = {   // estado y órdenes para el celular
-    state: () => backdrop.classList.contains('open') && srcOn() && st.dur ? { t: Math.floor(now()), dur: st.dur, paused: st.paused, id: currentItem && currentItem.id, type: currentType, title: (currentItem && (currentItem.title || currentItem.name)) || '' } : null,
+    state: () => backdrop.classList.contains('open') && srcOn() && st.dur ? { t: Math.floor(now()), dur: st.dur, paused: st.paused, img: (currentItem && currentItem.poster_path) || '', id: currentItem && currentItem.id, type: currentType, title: (currentItem && (currentItem.title || currentItem.name)) || '' } : null,
     toggle: () => { send('toggle'); st.t = now(); st.at = Date.now(); st.paused = !st.paused; },
     seek: jump
   };
@@ -10956,9 +10956,24 @@ if (isTV) {
   fab.style.cssText = 'position:fixed;right:16px;bottom:calc(90px + env(safe-area-inset-bottom,0px));z-index:9000;display:none;font:600 1rem sans-serif;padding:12px 18px;border-radius:30px;border:0;background:var(--accent);color:#000';
   document.body.appendChild(fab);
   const mini = document.createElement('div');
-  mini.style.cssText = 'position:fixed;left:16px;right:16px;max-width:520px;margin:auto;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:9000;display:none;flex-direction:column;gap:8px;padding:10px 12px;border-radius:18px;background:#111a11;border:1px solid var(--accent);color:#fff';
-  mini.innerHTML = '<div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><small style="color:var(--accent)">En tu tele · </small><span></span></div><progress style="width:100%;height:4px;accent-color:var(--accent)"></progress><div style="display:flex;gap:8px">'
-    + [['back', '−10'], ['play', 'Pausa'], ['fwd', '+10'], ['open', 'Control']].map(([a, t]) => `<button type="button" data-a="${a}" style="flex:1;min-height:40px;font:600 .9rem sans-serif;border:0;border-radius:12px;background:${a === 'open' ? 'var(--accent)' : '#222c22'};color:${a === 'open' ? '#000' : '#fff'}">${t}</button>`).join('') + '</div>';
+  mini.id = 'mz-mini';
+  const ico = d => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+  const PLAY = ico('<path d="M8 5l11 7-11 7z" fill="currentColor"/>'), PAUSE = ico('<path d="M8 5v14M16 5v14" stroke-width="4"/>');
+  mini.innerHTML = `<style>
+    #mz-mini{position:fixed;left:16px;right:16px;max-width:520px;margin:auto;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:9000;display:none;align-items:center;gap:8px;padding:10px 10px 13px;border-radius:20px;overflow:hidden;background:rgba(22,26,24,.82);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.1);box-shadow:0 10px 30px rgba(0,0,0,.55);color:#fff;animation:mzUp .3s ease-out}
+    @keyframes mzUp{from{opacity:0;transform:translateY(20px)}}
+    #mz-mini img{width:40px;height:56px;border-radius:9px;object-fit:cover;background:#222}
+    #mz-mini .tx{flex:1;min-width:0}#mz-mini .tx *{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    #mz-mini .tx small{color:var(--accent);font-size:.7rem}#mz-mini .tx span{font-weight:700;font-size:.9rem}
+    #mz-mini button{flex:none;width:36px;height:40px;display:flex;align-items:center;justify-content:center;border:0;background:none;color:#fff;font:700 .75rem sans-serif;padding:0;cursor:pointer}
+    #mz-mini [data-a="play"]{width:44px;height:44px;border-radius:50%;background:var(--accent);color:#000}
+    #mz-mini i{position:absolute;left:0;bottom:0;height:3px;width:100%;transform-origin:left;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:transform 1s linear}
+  </style><img alt=""><div class="tx"><span></span><small>En tu tele</small></div>
+  <button type="button" data-a="back" aria-label="Retroceder 10 segundos">−10</button>
+  <button type="button" data-a="play" aria-label="Pausar o seguir"></button>
+  <button type="button" data-a="fwd" aria-label="Adelantar 10 segundos">+10</button>
+  <button type="button" data-a="open" aria-label="Abrir control">${ico('<rect x="7" y="2" width="10" height="20" rx="4"/><path d="M12 6v.01M12 11v6M9 14h6"/>')}</button><i></i>`;
+  let miniTick = null;
   document.body.appendChild(mini);
   let stopList = null;
   onAuthStateChanged(auth, user => {
@@ -10975,14 +10990,17 @@ if (isTV) {
         const [id, d] = playing, st = d.state, at = Date.now();
         const pos = () => st.t + (st.paused ? 0 : (Date.now() - at) / 1000);
         const tell = data => push(ref(db, `devices/${user.uid}/${id}/cmd`), data).catch(() => {});
-        const play = mini.querySelector('[data-a="play"]'), line = mini.querySelector('progress');
-        mini.querySelector('span').textContent = st.title;
-        play.textContent = st.paused ? 'Seguir' : 'Pausa';
-        line.max = st.dur; line.value = st.t;
-        const jumpTo = t => { st.t = Math.max(0, Math.min(st.dur, t)); line.value = st.t; tell({ seek: Math.floor(st.t) }); };
+        const play = mini.querySelector('[data-a="play"]'), line = mini.querySelector('i'), img = mini.querySelector('img');
+        const draw = () => { line.style.transform = `scaleX(${Math.min(1, pos() / st.dur)})`; };
+        mini.querySelector('.tx span').textContent = st.title;
+        img.style.visibility = st.img ? 'visible' : 'hidden';
+        if (st.img) img.src = `https://image.tmdb.org/t/p/w92${st.img}`;
+        play.innerHTML = st.paused ? PLAY : PAUSE;
+        draw(); clearInterval(miniTick); miniTick = setInterval(draw, 1000);
+        const jumpTo = t => { st.t = Math.max(0, Math.min(st.dur, t)); draw(); tell({ seek: Math.floor(st.t) }); };
         mini.querySelector('[data-a="back"]').onclick = () => jumpTo(pos() - 10);
         mini.querySelector('[data-a="fwd"]').onclick = () => jumpTo(pos() + 10);
-        play.onclick = () => { st.t = pos(); st.paused = !st.paused; play.textContent = st.paused ? 'Seguir' : 'Pausa'; tell({ player: 'toggle' }); };
+        play.onclick = () => { st.t = pos(); st.paused = !st.paused; play.innerHTML = st.paused ? PLAY : PAUSE; tell({ player: 'toggle' }); };
         mini.querySelector('[data-a="open"]').onclick = () => remote(user.uid, id);
       }
       fab.onclick = () => tvs.length === 1 ? remote(user.uid, tvs[0][0])
