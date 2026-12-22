@@ -39,7 +39,7 @@ const firebaseConfig = {
       appId: "1:806873447459:web:54319905a57552ffe30596",
       measurementId: "G-TQ21WCT90R"
     };
-const app = initializeApp(firebaseConfig);
+const app = initializeApp(firebaseConfig, 'vincular-tv'); // instancia aparte: no toca la sesión de la web
 const auth = getAuth(app);
 setPersistence(auth, inMemoryPersistence); // no cambia la sesión que ya tenga el celular
 const $ = id => document.getElementById(id);
