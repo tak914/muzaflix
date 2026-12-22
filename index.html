@@ -4405,13 +4405,24 @@ function attachLongPressToCarousel() {
       return card;
     }
 
+    /* Oculta títulos en idiomas de la India (solo en el hero y en Populares Ahora) */
+    var MZ_IDIOMAS_INDIA = ["hi", "ta", "te", "ml", "kn", "bn", "mr", "pa", "gu", "or", "as"];
+    function mzSinIndia(m) { return !MZ_IDIOMAS_INDIA.includes(m.original_language); }
+
     async function loadCarousel(carouselId, endpoint, type = "movie", extraParams = "", title = "") {
       const container = document.getElementById(carouselId);
       renderSkeletons(container);
       try {
         const res  = await fetch(`${API_BASE}${endpoint}?api_key=${API_KEY}&language=es-MX${extraParams}`);
         const data = await res.json();
-        const items = (data.results || []).slice(0, IS_TV_MODE ? 12 : 20).map(m => ({ ...m, _type: type }));
+        let results = data.results || [];
+        if (endpoint === "/movie/popular") {
+          // Una segunda página para que el carrusel no quede corto al filtrar
+          const extra = await fetch(`${API_BASE}${endpoint}?api_key=${API_KEY}&language=es-MX${extraParams}&page=2`).then(r => r.json()).catch(() => ({}));
+          const vistos = new Set();
+          results = results.concat(extra.results || []).filter(m => mzSinIndia(m) && !vistos.has(m.id) && vistos.add(m.id));
+        }
+        const items = results.slice(0, IS_TV_MODE ? 12 : 20).map(m => ({ ...m, _type: type }));
         container.innerHTML = "";
         items.forEach((m, i) => container.appendChild(buildCard(m, i)));
         if (title) container.appendChild(buildMoreCard(title, endpoint, type, extraParams));
@@ -4463,7 +4474,7 @@ function attachLongPressToCarousel() {
         _catalogState.totalPages = data.total_pages || 1;
         if (page === 1) grid.innerHTML = "";
         const items = (data.results || [])
-          .filter(m => m.adult !== true)
+          .filter(m => m.adult !== true && (endpoint !== "/movie/popular" || mzSinIndia(m)))
           .map(m => ({ ...m, _type: type }));
         items.forEach((m, i) => grid.appendChild(buildCard(m, i)));
         moreBtn.style.display = _catalogState.page < _catalogState.totalPages ? "" : "none";
@@ -5736,7 +5747,7 @@ async function loadHeroFeatured() {
       if (!res.ok) throw new Error("Error en la respuesta de TMDb");
       const data = await res.json();
       if (!data.results?.length) return;
-      _heroResultsCache = data.results.slice(0, 8);
+      _heroResultsCache = data.results.filter(mzSinIndia).slice(0, 8);
     }
 
     // Elegir el siguiente sin repetir el anterior
@@ -10839,10 +10850,41 @@ if (isTV) {
         (target || document.getElementById('close-btn'))?.focus();
       }, 900);
     };
+    // Sin una tecla real del control de la tele, el navegador puede bloquear el arranque del video
+    let tocada = false, aviso = null;
+    const marcar = e => { if (e.isTrusted) tocada = true; };
+    window.addEventListener('keydown', marcar, true);
+    window.addEventListener('pointerdown', marcar, true);
+    stops.push(() => { window.removeEventListener('keydown', marcar, true); window.removeEventListener('pointerdown', marcar, true); aviso?.remove(); });
+    const recibir = item => {
+      aviso?.remove(); aviso = null;
+      if (tocada || navigator.userActivation?.hasBeenActive) return openItem(item);
+      const data = JSON.parse(item);
+      aviso = document.createElement('div');
+      aviso.style.cssText = 'position:fixed;inset:0;z-index:2147482000;background:rgba(0,0,0,.94);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;text-align:center;padding:40px';
+      const titulo = document.createElement('h2'), texto = document.createElement('p'), fila = document.createElement('div');
+      titulo.textContent = data.title || data.name || '';
+      texto.textContent = 'Presioná OK en el control de la tele para reproducir';
+      fila.style.cssText = 'display:flex;gap:28px';
+      const boton = (label, id, fn) => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.id = id; b.textContent = label;
+        b.style.cssText = 'font:inherit;padding:14px 44px;border-radius:8px;border:0;background:#222;color:#fff';
+        b.onfocus = () => b.style.background = '#0a7a35';
+        b.onblur = () => b.style.background = '#222';
+        b.onclick = () => { aviso.remove(); aviso = null; fn(); };
+        fila.appendChild(b); return b;
+      };
+      const ver = boton('Reproducir', 'mz-ver', () => openItem(item));
+      boton('Cancelar', 'mz-cancel', () => {});
+      aviso.append(titulo, texto, fila);
+      document.body.appendChild(aviso);
+      document.activeElement?.blur(); window.focus(); ver.focus();
+    };
     stops.push(onChildAdded(cmd, s => {
       const c = s.val();
       remove(s.ref);
-      if (c.item) openItem(c.item);
+      if (c.item) recibir(c.item);
       else if (c.player) window.mzxTV?.toggle();
       else if (typeof c.seek === 'number') window.mzxTV?.seek(c.seek);
       else if (c.key) (document.activeElement || document.body).dispatchEvent(new KeyboardEvent('keydown', { key: c.key, bubbles: true, cancelable: true }));
