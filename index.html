@@ -10304,7 +10304,7 @@ switchProfileBtn?.addEventListener("click", (e) => {
   const playingFs = () => backdrop.classList.contains('open') && srcOn() && fsOn();
   const fmt = (t) => { t = Math.max(0, Math.floor(t || 0)); const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), sc = t % 60;
                        return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(sc).padStart(2, '0'); };
-  onPlayerStart = () => { if (backdrop.classList.contains('open') && !fsOn()) enterFs(); };   // al arrancar el video: pantalla completa
+  onPlayerStart = () => { if (backdrop.classList.contains('open') && !fsOn()) { document.activeElement?.blur(); enterFs(); } };   // al arrancar el video: pantalla completa
   // El botón ⛶ usa SIEMPRE la pantalla completa por CSS (la nativa taparía nuestra barra)
   fsBtn.addEventListener('click', (e) => { e.stopImmediatePropagation(); e.preventDefault(); fsOn() ? exitFs() : enterFs(); }, true);
   playerWrap.addEventListener('click', () => { if (srcOn() && !fsOn()) enterFs(); });
@@ -10573,6 +10573,7 @@ switchProfileBtn?.addEventListener("click", (e) => {
     try { el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'auto' }); } catch (e) {}
   }
   function navDefault() {                        // primer elemento al que mandar el foco en esta pantalla
+    if (playingFs()) return;
     const list = cands(); if (!list.length) return;
     const pref = list.find(c => /▶|Ver ahora|Reproducir|Cargar|Empezar/i.test(c.el.textContent || ''));
     const vis = list.filter(c => c.r.top >= 0 && c.r.bottom <= innerHeight && c.r.left >= 0 && c.r.right <= innerWidth);
@@ -10789,7 +10790,7 @@ switchProfileBtn?.addEventListener("click", (e) => {
     .observe(backdrop, { attributes: true, attributeFilter: ['class'] });
   setTimeout(() => { if (!document.activeElement || document.activeElement === document.body) navDefault(); }, 1500);
 
-  window.addEventListener('blur', () => setTimeout(() => window.focus(), 0));   // si el iframe roba el foco, lo recuperamos
+  window.addEventListener('blur', () => setTimeout(() => { if (document.activeElement === f) f.blur(); window.focus(); }, 0));   // si el iframe roba el foco, lo recuperamos
   }
 })();
 </script>
@@ -10822,9 +10823,11 @@ if (isTV) {
       if (p && getComputedStyle(p).display !== 'none' && getComputedStyle(p).visibility !== 'hidden') return setTimeout(() => openItem(item), 1000);
       document.activeElement?.blur();   // suelta el foco de lo que quedaba detrás
       window.focus();
+      if (document.getElementById('modal').classList.contains('forced-fullscreen')) window.mzExitFs();   // había otro video en pantalla completa
       window.openModal(JSON.parse(item));
       // Lleva el foco del control remoto adentro de la ficha
       setTimeout(() => {
+        if (document.getElementById('modal').classList.contains('forced-fullscreen')) return;   // el video ya arrancó: no sacarle el foco
         const box = document.querySelector('.modal-actions');
         const target = box && [...box.querySelectorAll('button')].find(b => b.offsetParent);
         (target || document.getElementById('close-btn'))?.focus();
