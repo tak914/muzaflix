@@ -10875,59 +10875,129 @@ if (isTV) {
   };
   const remote = (uid, id) => {
     close();
+    const svg = d => `<svg viewBox="0 0 24 24">${d}</svg>`;
+    const PAUSA = svg('<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>'), SEGUIR = svg('<path d="M7 4l13 8-13 8z"/>');
+    const HINT = 'Deslizá para moverte · tocá para aceptar';
     panel = document.createElement('div');
-    panel.style.cssText = 'position:fixed;inset:0;z-index:100000;background:#060a06;color:#fff;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:18px;padding:24px';
-    panel.innerHTML = `<style>#rc button{font:600 1.1rem sans-serif;border:0;border-radius:14px;background:#1b221b;color:#fff;min-height:64px;touch-action:manipulation}
-      #rc button:active{background:var(--accent);color:#000}#rc{display:grid;grid-template-columns:repeat(3,84px);gap:10px}</style>
-      <p>Controlando tu tele</p>
-      <div id="pl" hidden style="width:100%;max-width:300px;text-align:center">
-        <b></b><input type="range" min="0" step="1" style="width:100%;accent-color:var(--accent)"><small></small>
-        <div style="display:flex;gap:10px;margin-top:8px"><button data-j="-10">⏪ 10</button><button data-p>⏯</button><button data-j="10">10 ⏩</button></div>
+    panel.id = 'rm';
+    panel.innerHTML = `<style>
+      #rm{position:fixed;inset:0;z-index:100000;overflow-y:auto;overscroll-behavior:contain;background:#0b0b0c;color:#f5f5f5;font-family:-apple-system,'DM Sans',system-ui,sans-serif}
+      #rm *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+      #rm [hidden]{display:none!important}
+      #rm img:not([src]){content:url(data:image/gif;base64,R0lGODlhAQABAAAAACw=)}
+      #rm .wrap{max-width:400px;margin:auto;padding:calc(14px + env(safe-area-inset-top,0px)) 24px calc(24px + env(safe-area-inset-bottom,0px))}
+      #rm button{border:0;background:none;color:inherit;font:inherit;cursor:pointer;padding:10px;display:flex;align-items:center;justify-content:center;transition:opacity .15s;touch-action:manipulation}
+      #rm button:active{opacity:.45}
+      #rm svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+      #rm .top{display:flex;justify-content:space-between;align-items:center}
+      #rm .top span{font-size:.8rem;color:#8a8a8e}
+      #rm .top button{margin:0 -10px}
+      #rm .top i{width:24px}
+      #rm .now{display:flex;gap:16px;align-items:center;margin:18px 0 20px}
+      #rm .art{flex:none;width:56px;height:82px;border-radius:6px;background:#222226;object-fit:cover}
+      #rm h1{margin:0 0 4px;font-size:1.15rem;font-weight:600;line-height:1.3}
+      #rm .now p{margin:0;font-size:.82rem;color:#8a8a8e}
+      #rm input[type=range]{display:block;width:100%;height:3px;margin:0;padding:0;border:0;-webkit-appearance:none;appearance:none;background:linear-gradient(90deg,#f5f5f5 var(--p,0%),#2c2c30 var(--p,0%));border-radius:2px}
+      #rm input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:11px;height:11px;border-radius:50%;background:#fff}
+      #rm .time{display:flex;justify-content:space-between;margin-top:10px;font-size:.72rem;color:#8a8a8e;font-variant-numeric:tabular-nums}
+      #rm .transport{display:flex;justify-content:center;align-items:center;gap:36px;margin:4px 0 20px}
+      #rm .transport button{font-size:.8rem;font-weight:600}
+      #rm .transport [data-p] svg{width:40px;height:40px;fill:currentColor;stroke:none}
+      #rm .pad{height:230px;margin-top:18px;border-radius:24px;background:#151517;display:flex;align-items:center;justify-content:center;color:#55555a;font-size:.8rem;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
+      #rm .nav{display:flex;justify-content:space-around;margin-top:18px}
+      #rm .nav button{flex-direction:column;gap:4px;width:80px;font-size:.7rem;color:#b5b5ba}
+      #rm .search{width:100%;margin-top:14px;padding:13px 16px;border:0;border-radius:14px;background:#151517;color:#f5f5f5;font:inherit;outline:none}
+      #rm h2{margin:30px 0 14px;font-size:.95rem;font-weight:600}
+      #rm .row{display:flex;gap:14px;overflow-x:auto;scrollbar-width:none;margin:0 -24px;padding:0 24px}
+      #rm .item{flex:0 0 72px;text-align:center;font-size:.72rem}
+      #rm .item img{display:block;width:64px;height:64px;margin:0 auto 8px;border-radius:50%;object-fit:cover;background:#222226}
+      #rm .item small{display:block;color:#8a8a8e;margin-top:2px}
+      #rm .item.poster{flex-basis:90px;cursor:pointer}
+      #rm .item.poster img{width:90px;height:135px;border-radius:8px}
+    </style>
+    <div class="wrap">
+      <div class="top">
+        <button type="button" data-x aria-label="Cerrar">${svg('<path d="M6 9l6 6 6-6"/>')}</button>
+        <span>Controlando tu tele</span><i></i>
       </div>
-      <style>#pl button{flex:1;font:600 1.1rem sans-serif;border:0;border-radius:14px;background:#1b221b;color:#fff;min-height:56px}#pl[hidden]{display:none}</style>
-      <input placeholder="Buscar en la tele…" style="font:inherit;width:100%;max-width:300px;padding:14px;border-radius:10px;border:1px solid var(--accent);background:#111;color:#fff">
-      <div id="rc"><span></span><button data-k="ArrowUp">▲</button><span></span>
-      <button data-k="ArrowLeft">◀</button><button data-k="Enter">OK</button><button data-k="ArrowRight">▶</button>
-      <span></span><button data-k="ArrowDown">▼</button><span></span>
-      <button data-k="GoBack">Atrás</button><span></span><button data-x>Cerrar</button></div>
-      <div id="info" style="width:100%;max-width:340px"></div>`;
+      <div data-play hidden>
+        <div class="now"><img class="art" alt=""><div><h1></h1><p></p></div></div>
+        <input type="range" min="0" step="1" aria-label="Progreso">
+        <div class="time"><span></span><span></span></div>
+        <div class="transport">
+          <button type="button" data-j="-10" aria-label="Retroceder 10 segundos">−10</button>
+          <button type="button" data-p aria-label="Pausar o seguir"></button>
+          <button type="button" data-j="10" aria-label="Adelantar 10 segundos">+10</button>
+        </div>
+      </div>
+      <div class="pad">${HINT}</div>
+      <div class="nav">
+        <button type="button" data-back>${svg('<path d="M10 6l-6 6 6 6M4 12h16"/>')}Atrás</button>
+        <button type="button" data-search>${svg('<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>')}Buscar</button>
+      </div>
+      <input class="search" placeholder="Buscar en la tele…" aria-label="Buscar en la tele" hidden>
+      <div data-info></div>
+    </div>`;
+    const q = sel => panel.querySelector(sel);
     const tell = data => push(ref(db, `devices/${uid}/${id}/cmd`), data).catch(() => {});
-    panel.querySelectorAll('[data-k]').forEach(b => b.onclick = () => tell({ key: b.dataset.k }));
-    panel.querySelector('[data-x]').onclick = close;
+    q('[data-x]').onclick = close;
+    q('[data-back]').onclick = () => tell({ key: 'GoBack' });
+
     let timer;
-    const input = panel.querySelector('input');
-    input.oninput = () => { clearTimeout(timer); timer = setTimeout(() => tell({ text: input.value }), 350); };
-    input.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') input.blur(); };
+    const search = q('.search');
+    q('[data-search]').onclick = () => { search.hidden = !search.hidden; if (!search.hidden) search.focus(); };
+    search.oninput = () => { clearTimeout(timer); timer = setTimeout(() => tell({ text: search.value }), 350); };
+    search.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') search.blur(); };
+
+    // Zona táctil: deslizar = flechas, tocar = OK
+    const pad = q('.pad');
+    let from = null, hintTimer;
+    pad.onpointerdown = e => { from = [e.clientX, e.clientY]; pad.setPointerCapture(e.pointerId); };
+    pad.onpointercancel = () => { from = null; };
+    pad.onpointerup = e => {
+      if (!from) return;
+      const x = e.clientX - from[0], y = e.clientY - from[1];
+      from = null;
+      const [key, label] = Math.max(Math.abs(x), Math.abs(y)) < 25 ? ['Enter', 'OK']
+        : Math.abs(x) > Math.abs(y) ? (x > 0 ? ['ArrowRight', 'Derecha'] : ['ArrowLeft', 'Izquierda'])
+        : (y > 0 ? ['ArrowDown', 'Abajo'] : ['ArrowUp', 'Arriba']);
+      tell({ key });
+      pad.textContent = label;
+      clearTimeout(hintTimer); hintTimer = setTimeout(() => { pad.textContent = HINT; }, 900);
+    };
     document.body.appendChild(panel);
-    const pl = panel.querySelector('#pl'), bar = pl.querySelector('input');
-    const fmt = t => { t = Math.max(0, Math.floor(t)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
+
+    const pl = q('[data-play]'), bar = pl.querySelector('input'), art = pl.querySelector('.art');
+    const [cur, total] = pl.querySelectorAll('.time span');
+    const playBtn = q('[data-p]'), meta = pl.querySelector('.now p');
+    const fmt = s => { s = Math.max(0, Math.floor(s)); return (s >= 3600 ? Math.floor(s / 3600) + ':' : '') + String(Math.floor(s / 60) % 60).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
     let st = null, at = 0, dragging = false;
     const pos = () => Math.min(st.dur, st.t + (st.paused ? 0 : (Date.now() - at) / 1000));
-    const info = panel.querySelector('#info');
+    const info = q('[data-info]');
     let shown = null;
-    const row = (title, list, label, img, tap) => {
+    const row = (title, list, label, sub, img, tap) => {
       if (!list.length) return;
-      const h = document.createElement('h3'), r = document.createElement('div');
+      const h = document.createElement('h2'), r = document.createElement('div');
       h.textContent = title;
-      r.style.cssText = 'display:flex;gap:10px;overflow-x:auto;padding-bottom:8px';
+      r.className = 'row';
       list.slice(0, 12).forEach(x => {
-        const c = document.createElement('div'), i = new Image(), n = document.createElement('small');
-        c.style.cssText = 'flex:0 0 90px;text-align:center';
-        i.style.cssText = 'width:90px;height:135px;object-fit:cover;border-radius:8px;background:#1b221b';
+        const c = document.createElement('div'), i = new Image(), s = document.createElement('small');
+        c.className = tap ? 'item poster' : 'item';
         if (x[img]) i.src = `https://image.tmdb.org/t/p/w185${x[img]}`;
-        i.alt = ''; n.textContent = label(x);
-        c.append(i, n); if (tap) c.onclick = () => tap(x); r.appendChild(c);
+        i.alt = ''; s.textContent = sub(x);
+        c.append(i, label(x), s); if (tap) c.onclick = () => tap(x); r.appendChild(c);
       });
       info.append(h, r);
     };
     const load = async (mid, type) => {
-      shown = mid; info.textContent = '';
-      const get = path => fetch(`${API_BASE}/${type}/${mid}/${path}?api_key=${API_KEY}&language=es-MX`).then(r => r.json());
+      shown = mid; info.textContent = ''; meta.textContent = '';
+      const get = path => fetch(`${API_BASE}/${type}/${mid}${path}?api_key=${API_KEY}&language=es-MX`).then(r => r.json());
       try {
-        const [cr, rec] = await Promise.all([get('credits'), get('recommendations')]);
+        const [det, cr, rec] = await Promise.all([get(''), get('/credits'), get('/recommendations')]);
         if (shown !== mid) return;
-        row('Reparto', cr.cast || [], x => `${x.name} · ${x.character || ''}`, 'profile_path');
-        row('Parecidos (tocá para enviar)', rec.results || [], x => x.title || x.name, 'poster_path',
+        meta.textContent = [(det.release_date || det.first_air_date || '').slice(0, 4), det.genres?.[0]?.name].filter(Boolean).join(' · ');
+        row('Reparto', cr.cast || [], x => x.name, x => x.character || '', 'profile_path');
+        row('Parecidos (tocá para enviar)', rec.results || [], x => x.title || x.name, () => '', 'poster_path',
           x => tell({ item: JSON.stringify({ ...x, _type: type }) }));
       } catch (e) { shown = null; }
     };
@@ -10935,19 +11005,25 @@ if (isTV) {
       pl.hidden = !st;
       if (!st) return;
       if (st.id && st.id !== shown) load(st.id, st.type);
-      pl.querySelector('b').textContent = st.title;
+      pl.querySelector('h1').textContent = st.title;
+      const src = st.img ? `https://image.tmdb.org/t/p/w185${st.img}` : '';
+      if (art.getAttribute('src') !== src) { if (src) art.src = src; else art.removeAttribute('src'); }
       bar.max = st.dur;
       if (!dragging) bar.value = pos();
-      pl.querySelector('small').textContent = `${fmt(bar.value)} / ${fmt(st.dur)}`;
+      bar.style.setProperty('--p', bar.value / st.dur * 100 + '%');
+      cur.textContent = fmt(bar.value);
+      total.textContent = fmt(st.dur);
+      const icon = st.paused ? '1' : '0';
+      if (playBtn.dataset.icon !== icon) { playBtn.dataset.icon = icon; playBtn.innerHTML = st.paused ? SEGUIR : PAUSA; }
     };
-    const jumpTo = t => { if (!st) return; st.t = Math.max(0, Math.min(st.dur, t)); at = Date.now(); tell({ seek: st.t }); paint(); };
+    const jumpTo = t => { if (!st) return; st.t = Math.max(0, Math.min(st.dur, t)); at = Date.now(); tell({ seek: Math.floor(st.t) }); paint(); };
     bar.oninput = () => { dragging = true; paint(); };
     bar.onchange = () => { dragging = false; jumpTo(Number(bar.value)); };
     pl.querySelectorAll('[data-j]').forEach(b => b.onclick = () => st && jumpTo(pos() + Number(b.dataset.j)));
-    pl.querySelector('[data-p]').onclick = () => { if (!st) return; st.t = pos(); at = Date.now(); st.paused = !st.paused; tell({ player: 'toggle' }); };
+    playBtn.onclick = () => { if (!st) return; st.t = pos(); at = Date.now(); st.paused = !st.paused; tell({ player: 'toggle' }); paint(); };
     const tick = setInterval(paint, 1000);
     const off = onValue(ref(db, `devices/${uid}/${id}/state`), s => { st = s.val(); at = Date.now(); paint(); });
-    stopWait = () => { off(); clearInterval(tick); };
+    stopWait = () => { off(); clearInterval(tick); clearTimeout(timer); clearTimeout(hintTimer); };
   };
   // Botón flotante: aparece solo cuando hay una tele abierta
   const fab = document.createElement('button');
