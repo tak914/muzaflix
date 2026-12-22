@@ -796,6 +796,11 @@ box-shadow:
     }
     #modal::-webkit-scrollbar { display: none; }
     #modal-backdrop.open #modal { transform: translateY(0); }
+    /* Celular: la ficha baja sin desvanecerse; solo se aclara el fondo */
+    @media (max-width: 999px) {
+      html:not(.tv-mode) #modal-backdrop { opacity: 1; visibility: hidden; transition: background 0.38s, visibility 0s 0.38s; }
+      html:not(.tv-mode) #modal-backdrop.open { visibility: visible; transition: background 0.38s; }
+    }
 
     /* ── Hero banner ── */
     .modal-header {
@@ -5194,7 +5199,8 @@ function startNextEpisodeCountdown() {
       backdrop.classList.remove("open");
       modal.classList.remove("forced-fullscreen");
       mzSyncFsUi();
-      movieFrame.src    = "";
+      // Descargar el reproductor recién cuando termina la animación (si no, la traba)
+      setTimeout(() => { if (!backdrop.classList.contains("open")) movieFrame.src = ""; }, 400);
       document.body.style.overflow = "";
       _mzWatchTimerStop();
       hideNextEpMiniBtn();
