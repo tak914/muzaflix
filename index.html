@@ -10448,7 +10448,7 @@ switchProfileBtn?.addEventListener("click", (e) => {
   const leavePlayer = () => { send('pause'); hide(); exitFs(); setTimeout(() => navDefault(), 200); };
   const jump = (to) => { to = Math.max(0, to); send('seek', Math.floor(to)); st.t = to; st.at = Date.now(); };
   window.mzxTV = {   // estado y órdenes para el celular
-    state: () => backdrop.classList.contains('open') && srcOn() && st.dur ? { t: Math.floor(now()), dur: st.dur, paused: st.paused, title: (currentItem && (currentItem.title || currentItem.name)) || '' } : null,
+    state: () => backdrop.classList.contains('open') && srcOn() && st.dur ? { t: Math.floor(now()), dur: st.dur, paused: st.paused, id: currentItem && currentItem.id, type: currentType, title: (currentItem && (currentItem.title || currentItem.name)) || '' } : null,
     toggle: () => { send('toggle'); st.t = now(); st.at = Date.now(); st.paused = !st.paused; },
     seek: jump
   };
@@ -10881,7 +10881,8 @@ if (isTV) {
       <div id="rc"><span></span><button data-k="ArrowUp">▲</button><span></span>
       <button data-k="ArrowLeft">◀</button><button data-k="Enter">OK</button><button data-k="ArrowRight">▶</button>
       <span></span><button data-k="ArrowDown">▼</button><span></span>
-      <button data-k="GoBack">Atrás</button><span></span><button data-x>Cerrar</button></div>`;
+      <button data-k="GoBack">Atrás</button><span></span><button data-x>Cerrar</button></div>
+      <div id="info" style="width:100%;max-width:340px"></div>`;
     const tell = data => push(ref(db, `devices/${uid}/${id}/cmd`), data).catch(() => {});
     panel.querySelectorAll('[data-k]').forEach(b => b.onclick = () => tell({ key: b.dataset.k }));
     panel.querySelector('[data-x]').onclick = close;
@@ -10894,9 +10895,38 @@ if (isTV) {
     const fmt = t => { t = Math.max(0, Math.floor(t)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
     let st = null, at = 0, dragging = false;
     const pos = () => Math.min(st.dur, st.t + (st.paused ? 0 : (Date.now() - at) / 1000));
+    const info = panel.querySelector('#info');
+    let shown = null;
+    const row = (title, list, label, img, tap) => {
+      if (!list.length) return;
+      const h = document.createElement('h3'), r = document.createElement('div');
+      h.textContent = title;
+      r.style.cssText = 'display:flex;gap:10px;overflow-x:auto;padding-bottom:8px';
+      list.slice(0, 12).forEach(x => {
+        const c = document.createElement('div'), i = new Image(), n = document.createElement('small');
+        c.style.cssText = 'flex:0 0 90px;text-align:center';
+        i.style.cssText = 'width:90px;height:135px;object-fit:cover;border-radius:8px;background:#1b221b';
+        if (x[img]) i.src = `https://image.tmdb.org/t/p/w185${x[img]}`;
+        i.alt = ''; n.textContent = label(x);
+        c.append(i, n); if (tap) c.onclick = () => tap(x); r.appendChild(c);
+      });
+      info.append(h, r);
+    };
+    const load = async (mid, type) => {
+      shown = mid; info.textContent = '';
+      const get = path => fetch(`${API_BASE}/${type}/${mid}/${path}?api_key=${API_KEY}&language=es-MX`).then(r => r.json());
+      try {
+        const [cr, rec] = await Promise.all([get('credits'), get('recommendations')]);
+        if (shown !== mid) return;
+        row('Reparto', cr.cast || [], x => `${x.name} · ${x.character || ''}`, 'profile_path');
+        row('Parecidos (tocá para enviar)', rec.results || [], x => x.title || x.name, 'poster_path',
+          x => tell({ item: JSON.stringify({ ...x, _type: type }) }));
+      } catch (e) { shown = null; }
+    };
     const paint = () => {
       pl.hidden = !st;
       if (!st) return;
+      if (st.id && st.id !== shown) load(st.id, st.type);
       pl.querySelector('b').textContent = st.title;
       bar.max = st.dur;
       if (!dragging) bar.value = pos();
@@ -10917,14 +10947,33 @@ if (isTV) {
   fab.textContent = 'Control de TV';
   fab.style.cssText = 'position:fixed;right:16px;bottom:calc(90px + env(safe-area-inset-bottom,0px));z-index:9000;display:none;font:600 1rem sans-serif;padding:12px 18px;border-radius:30px;border:0;background:var(--accent);color:#000';
   document.body.appendChild(fab);
+  const mini = document.createElement('div');
+  mini.style.cssText = 'position:fixed;left:10px;right:10px;max-width:520px;margin:auto;bottom:calc(80px + env(safe-area-inset-bottom,0px));z-index:9000;display:none;align-items:center;gap:12px;padding:10px 14px;border-radius:14px;background:#111a11;border:1px solid var(--accent);color:#fff;cursor:pointer';
+  mini.innerHTML = '<div style="flex:1;min-width:0"><small style="color:var(--accent)">En tu tele</small><div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div></div><button type="button" style="font:600 .9rem sans-serif;padding:10px 16px;border:0;border-radius:20px;background:var(--accent);color:#000"></button>';
+  document.body.appendChild(mini);
   let stopList = null;
   onAuthStateChanged(auth, user => {
     if (stopList) stopList(); stopList = null;
     fab.style.display = 'none';
+    mini.style.display = 'none';
     if (!user) return;
     stopList = onValue(ref(db, `devices/${user.uid}`), s => {
       const tvs = Object.entries(s.val() || {}).filter(([, d]) => d.name);
-      fab.style.display = tvs.length ? 'block' : 'none';
+      const playing = tvs.find(([, d]) => d.state);
+      fab.style.display = tvs.length && !playing ? 'block' : 'none';
+      mini.style.display = playing ? 'flex' : 'none';
+      if (playing) {
+        const [id, d] = playing, b = mini.querySelector('button');
+        mini.querySelector('div div').textContent = d.state.title;
+        b.textContent = d.state.paused ? 'Seguir' : 'Pausa';
+        b.onclick = e => {
+          e.stopPropagation();
+          b.textContent = d.state.paused ? 'Pausa' : 'Seguir';
+          d.state.paused = !d.state.paused;
+          push(ref(db, `devices/${user.uid}/${id}/cmd`), { player: 'toggle' }).catch(() => {});
+        };
+        mini.onclick = () => remote(user.uid, id);
+      }
       fab.onclick = () => tvs.length === 1 ? remote(user.uid, tvs[0][0])
         : show('¿A qué tele?', tvs.map(([id, d], i) => [`${d.name} ${i + 1}`, () => remote(user.uid, id)]));
     });
