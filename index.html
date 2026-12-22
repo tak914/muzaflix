@@ -2603,8 +2603,12 @@ border-right: 1px solid rgba(255,255,255,0.06);
 </head>
 <body>
 <script>
-/* Intro de Muzaflix (celular, PC y TV; una vez por apertura) */
+/* Intro de Muzaflix (PC y TV; una vez por apertura) */
 (function () {
+  // En celulares y tablets no se muestra (la TV y la PC sí)
+  const ua = navigator.userAgent;
+  const isTV = /[?&]tv=1/.test(location.search) || /Android.*TV|AFTT|AFTM|AFTB|BRAVIA|SmartTV|GoogleTV|Tizen|SMART-TV|Web0S|WebOS/i.test(ua);
+  if (!isTV && (/Android|iPhone|iPad|iPod|Mobi/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1))) return;
   try { if (sessionStorage.getItem('mzxIntro')) return; sessionStorage.setItem('mzxIntro', '1'); } catch (e) {}
   const box = document.createElement('div');
   box.id = 'mzx-intro';
@@ -10781,6 +10785,93 @@ switchProfileBtn?.addEventListener("click", (e) => {
   window.addEventListener('blur', () => setTimeout(() => window.focus(), 0));   // si el iframe roba el foco, lo recuperamos
   }
 })();
+</script>
+<script type="module">
+/* Enviar a la tele (etapa 1) */
+import { getApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getDatabase, ref, get, set, remove, push, onValue, onDisconnect } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+const app = getApp();
+const auth = getAuth(app);
+const db = getDatabase(app, 'https://muzaflix-default-rtdb.firebaseio.com');
+const isTV = document.documentElement.classList.contains('tv-mode');
+
+if (isTV) {
+  // La tele se anota como disponible y espera títulos
+  let stops = [];
+  onAuthStateChanged(auth, user => {
+    stops.forEach(f => f()); stops = [];
+    if (!user) return;
+    const me = push(ref(db, `devices/${user.uid}`));
+    const cmd = ref(db, `devices/${user.uid}/${me.key}/cmd`);
+    stops.push(onValue(ref(db, '.info/connected'), async s => {
+      if (!s.val()) return;
+      await onDisconnect(me).remove();
+      set(me, { name: /Tizen/i.test(navigator.userAgent) ? 'TV Samsung' : 'Android TV' });
+    }));
+    stops.push(onValue(cmd, s => {
+      const c = s.val();
+      if (!c) return;
+      remove(cmd);
+      const open = () => {
+        const p = document.getElementById('profile-screen');
+        if (p && getComputedStyle(p).display !== 'none' && getComputedStyle(p).visibility !== 'hidden') return setTimeout(open, 1000); // espera a que elijan perfil
+        window.openModal(JSON.parse(c.item));
+      };
+      open();
+    }));
+    stops.push(() => remove(me));
+  });
+} else {
+  let stopWait = null, panel = null;
+  const close = () => { if (stopWait) stopWait(); stopWait = null; panel?.remove(); panel = null; };
+  const show = (text, buttons = []) => {
+    panel?.remove();
+    panel = document.createElement('div');
+    panel.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.9);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:32px;text-align:center';
+    const p = document.createElement('p'); p.textContent = text; panel.appendChild(p);
+    [...buttons, ['Cerrar', close]].forEach(([label, fn]) => {
+      const b = document.createElement('button');
+      b.textContent = label; b.onclick = fn;
+      b.style.cssText = 'font:inherit;padding:12px 28px;border-radius:8px;border:1px solid var(--accent);background:#111;color:#fff';
+      panel.appendChild(b);
+    });
+    document.body.appendChild(panel);
+  };
+  const send = async (uid, id, item) => {
+    if (stopWait) stopWait(); stopWait = null;
+    try {
+      await set(ref(db, `devices/${uid}/${id}/cmd`), { item, at: Date.now() });
+      show('¡Enviado! Mirá tu tele.');
+    } catch (e) { show('No se pudo enviar. Revisá tu conexión.'); }
+  };
+  const start = () => {
+    const user = auth.currentUser;
+    if (!user) return show('Iniciá sesión para enviar a tu tele.');
+    if (!currentItem) return;
+    const keys = ['id', 'title', 'name', 'overview', 'backdrop_path', 'poster_path', 'release_date', 'first_air_date', 'vote_average', 'genre_ids'];
+    const data = { _type: currentType };
+    keys.forEach(k => { if (currentItem[k] != null) data[k] = currentItem[k]; });
+    const item = JSON.stringify(data);
+    close();
+    show('Buscando tu tele…');
+    
+    stopWait = onValue(ref(db, `devices/${user.uid}`), s => {
+      const tvs = Object.entries(s.val() || {}).filter(([, d]) => d.name);
+      if (!tvs.length) show('Abrí Muzaflix en tu tele (o instalá la app) con esta misma cuenta. Se enviará apenas se conecte.');
+      else if (tvs.length === 1) send(user.uid, tvs[0][0], item);
+      else show('¿A qué tele?', tvs.map(([id, d], i) => [`${d.name} ${i + 1}`, () => send(user.uid, id, item)]));
+
+    }, () => show('Sin permiso. Revisá las reglas de Realtime Database.'));
+  };
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.textContent = '📺 Enviar a la tele';
+  btn.style.cssText = 'font:inherit;padding:10px 18px;border-radius:8px;border:1px solid var(--accent);background:transparent;color:#fff;cursor:pointer';
+  btn.onclick = start;
+  document.querySelector('.modal-actions')?.appendChild(btn);
+}
 </script>
 </body>
 </html>
