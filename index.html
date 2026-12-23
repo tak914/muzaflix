@@ -4,11 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"/>
   <script>
-    /* TV: dibujar la web a 1920 px de ancho (Android TV informa ~960 y todo se ve gigante) */
+    /* TV: dibujar la web a 1700 px de ancho (Android TV informa ~960 y todo se ve gigante) */
     (function () {
       var q = location.search;
       var tv = !/[?&]tv=0/.test(q) && (/[?&]tv=1/.test(q) || /Android.*TV|AFTT|AFTM|AFTB|BRAVIA|SmartTV|GoogleTV|Tizen|SMART-TV|Web0S|WebOS/i.test(navigator.userAgent));
-      if (tv) document.querySelector('meta[name="viewport"]').setAttribute('content', 'width=1920, user-scalable=no');
+      if (tv) document.querySelector('meta[name="viewport"]').setAttribute('content', 'width=1700, user-scalable=no');
     })();
   </script>
   <title>Muzaflix</title>
