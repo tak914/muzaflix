@@ -3,6 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"/>
+  <script>
+    /* TV: dibujar la web a 1920 px de ancho (Android TV informa ~960 y todo se ve gigante) */
+    (function () {
+      var q = location.search;
+      var tv = !/[?&]tv=0/.test(q) && (/[?&]tv=1/.test(q) || /Android.*TV|AFTT|AFTM|AFTB|BRAVIA|SmartTV|GoogleTV|Tizen|SMART-TV|Web0S|WebOS/i.test(navigator.userAgent));
+      if (tv) document.querySelector('meta[name="viewport"]').setAttribute('content', 'width=1920, user-scalable=no');
+    })();
+  </script>
   <title>Muzaflix</title>
   <meta name="description" content="Muzaflix: mirá películas y series online, gratis y en español latino. Buscá tu contenido favorito y seguí viendo donde lo dejaste.">
   <link rel="manifest" href="manifest.json">
@@ -5457,6 +5465,11 @@ document.addEventListener("webkitfullscreenchange", async () => {
 
        /* ─── GESTO ATRÁS (Android) ──────────────────────────── */
     window.addEventListener("popstate", (e) => {
+      // TV: si nuestra barra o el menú de subtítulos están abiertos, "atrás" cierra eso y la peli sigue
+      if (window.mzxTVBack && window.mzxTVBack()) {
+        try { history.pushState({ modalOpen: true, id: currentItem?.id, type: currentType }, ""); } catch {}
+        return;
+      }
       // 0. Cerrar catalog view con botón atrás
       const catalogView = document.getElementById("catalog-view");
       if (catalogView && catalogView.classList.contains("open")) {
@@ -10567,6 +10580,14 @@ switchProfileBtn?.addEventListener("click", (e) => {
     }
     if (used) { e.preventDefault(); e.stopPropagation(); }
   }
+
+  // "Atrás" que llega por historial (APK): devuelve true si cerró algo nuestro
+  window.mzxTVBack = () => {
+    if (!playingFs()) return false;
+    if (menuOpen) { closeMenu(); show(bar.querySelector('[data-a="subs"]')); return true; }
+    if (bar.classList.contains('on')) { hide(); return true; }
+    return false;
+  };
 
   // ── Navegación espacial con el D-pad por toda la app ──
   const SEL = 'a[href], button, input, select, textarea, [role="button"], [onclick], [tabindex]:not([tabindex="-1"]), ' +
