@@ -2625,6 +2625,8 @@ border-right: 1px solid rgba(255,255,255,0.06);
   try { if (sessionStorage.getItem('mzxIntro')) return; sessionStorage.setItem('mzxIntro', '1'); } catch (e) {}
   const box = document.createElement('div');
   box.id = 'mzx-intro';
+  // Fondo negro desde el primer instante, para que no se asomen los perfiles
+  box.style.cssText = 'position:fixed;inset:0;z-index:2147483600;background:#000';
   document.body.appendChild(box);
   const block = e => { e.preventDefault(); e.stopImmediatePropagation(); };
   window.addEventListener('keydown', block, true);
@@ -2664,6 +2666,8 @@ function sound() {
     const a = rgb('--accent', '#00ff66'), b = rgb('--accent2', '#00b3ff');
     let audio = null;
     try { audio = sound(); } catch (e) {}
+    // Recién ahora, con el sonido ya generado, se anima: se esperan dos cuadros para asegurar que la pantalla dibuja
+    requestAnimationFrame(() => requestAnimationFrame(() => {
     box.innerHTML = `<style>#mzx-intro { position: fixed; inset: 0; z-index: 2147483600; background: #000; display: flex; align-items: center; justify-content: center; overflow: hidden; animation: mzx-out .7s 3.8s forwards; }
 #mzx-intro > * { position: absolute; }
 #mzx-intro .aura { width: 130vw; height: 130vw; border-radius: 50%; opacity: 0;
@@ -2695,8 +2699,11 @@ function sound() {
       });
     }
     setTimeout(() => { box.remove(); window.removeEventListener('keydown', block, true); if (audio) audio.pause(); }, 4600);
+    }));
   };
-  setTimeout(start, 50);   // primero se pinta el fondo negro
+  // Se espera a que la página termine de armarse (en la TV tarda y la intro pasaba sin verse)
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(start, 50));
+  else setTimeout(start, 50);
 })();
 </script>
 
@@ -3659,6 +3666,7 @@ function sound() {
       params.set("autoplay", "true");
       params.set("autonext", "true");     // pasa solo al siguiente episodio
       params.set("back", "close");        // el botón de volver del player nos avisa por postMessage
+      if (IS_TV_MODE) params.set("continueprompt", "false");   // con control remoto no se puede tocar ese cartel
       params.set("prioritize", "true");   // prioriza el último servidor interno usado
 
       // Reanudar donde quedó (si hay progreso guardado para este mismo item/episodio)
@@ -3703,7 +3711,7 @@ function sound() {
     }
 
     function buildPlayerUrl(server) {
-      if (IS_TV_MODE || server === "bingeapi" || (!server && currentServer === "bingeapi")) return buildBingeUrl();
+      if (server === "bingeapi" || (!server && currentServer === "bingeapi")) return buildBingeUrl();
       server = server || currentServer;
       if (currentType === "movie") {
         if (!currentItem) return "";
@@ -4874,7 +4882,7 @@ function attachLongPressToCarousel() {
       // Recordar el último servidor usado para este título (si lo hay)
       const rememberedServer = getProgress(item.id)?.server;
       const SERVERS_VALIDOS = ["cinesrc", "vidlink", "myembed", "bingeapi"]; // , "multiembed", "vidsrc", "autoembed" (DESACTIVADOS)
-      currentServer = IS_TV_MODE ? "bingeapi" : (SERVERS_VALIDOS.includes(rememberedServer) ? rememberedServer : "cinesrc");
+      currentServer = IS_TV_MODE ? (rememberedServer === "cinesrc" ? "cinesrc" : "bingeapi") : (SERVERS_VALIDOS.includes(rememberedServer) ? rememberedServer : "cinesrc");
       document.querySelectorAll(".server-btn").forEach(b => {
         b.classList.toggle("active", b.dataset.server === currentServer);
       });
@@ -8736,7 +8744,7 @@ switchProfileBtn?.addEventListener("click", (e) => {
     // Reproductor BingeAPI (modo TV): no se le puede preguntar el estado, así que se usa el último evento recibido.
     // Servidores con control remoto. La sala usa el que tenga elegido quien la crea.
     const PARTY_SERVERS = { cinesrc: 'Servidor 1', bingeapi: 'Servidor 4' };
-    const partyServer = (s) => IS_TV_MODE ? 'bingeapi' : (PARTY_SERVERS[s] ? s : 'cinesrc');
+    const partyServer = (s) => PARTY_SERVERS[s] ? s : (IS_TV_MODE ? 'bingeapi' : 'cinesrc');
 
     // Último estado conocido de BingeAPI (se sigue aunque todavía no haya sala)
     let bn = { t: 0, at: Date.now(), paused: true, stalled: false, seen: false };
@@ -8780,7 +8788,7 @@ switchProfileBtn?.addEventListener("click", (e) => {
       }
     }
     function cmd(command, args) {
-      if (IS_TV_MODE || currentServer === 'bingeapi') return bnCmd(command, args);
+      if (currentServer === 'bingeapi') return bnCmd(command, args);
       try { $('movie-frame').contentWindow.postMessage({ type: 'cinesrc:command', command, args: args || [] }, CS); } catch (e) {}
     }
 
@@ -8936,7 +8944,7 @@ switchProfileBtn?.addEventListener("click", (e) => {
       const box = $('pp-members'); if (!box || !party) return;
       box.innerHTML = '';
       const now = Date.now();
-      const online = Object.values(party.members || {}).filter((m) => now - (m.lastSeen || 0) < 60000);
+      const online = Object.values(party.members || {}).filter((m) => now - (m.lastSeen || 0) < 150000);
       online.slice(0, 6).forEach((m) => {
         const im = document.createElement('img');
         im.className = 'pp-av'; im.src = m.avatar || ''; im.alt = m.name || ''; im.title = m.name || '';
@@ -9092,7 +9100,7 @@ switchProfileBtn?.addEventListener("click", (e) => {
         renderMembers();
       };
       presence();
-      party.timers.push(setInterval(presence, 20000));
+      party.timers.push(setInterval(presence, 60000));
       party.timers.push(setInterval(() => { if (party && party.isHost && party.ready && !party.paused) pushState(); }, 10000));
       P().sendMessage(code, { type: 'sys', text: self.name + ' se unió', ts: Date.now() }).catch(() => {});
       if (currentServer !== server) { party.ready = false; origSelectServer(server); }
@@ -9184,7 +9192,7 @@ switchProfileBtn?.addEventListener("click", (e) => {
         // Si era la última persona conectada, se borra la sala completa (doc, chat y reacciones)
         const fresh = await P().get(p.code);
         const now = Date.now();
-        const others = Object.entries((fresh && fresh.members) || {}).filter(([k, m]) => k !== p.self.key && now - (m.lastSeen || 0) < 60000);
+        const others = Object.entries((fresh && fresh.members) || {}).filter(([k, m]) => k !== p.self.key && now - (m.lastSeen || 0) < 150000);
         if (!others.length) { await P().deleteRoom(p.code); return; }
         await P().setMember(p.code, p.self.key, null);
         await P().sendMessage(p.code, { type: 'sys', text: p.self.name + ' salió', ts: Date.now() });
@@ -10313,19 +10321,44 @@ switchProfileBtn?.addEventListener("click", (e) => {
     document.body.classList.add('tv-mode');
     f.removeAttribute('sandbox');            // el sandbox bloquea los scripts que necesita el player
     f.setAttribute('tabindex', '-1');        // el iframe nunca toma el foco: las teclas llegan a nuestra página
-    document.querySelectorAll('.server-btn').forEach(b => { if (b.parentElement) b.parentElement.style.display = 'none'; });
+    document.querySelectorAll('.server-btn').forEach(b => { if (!['cinesrc', 'bingeapi'].includes(b.dataset.server)) b.style.display = 'none'; });   // en TV: solo Servidor 1 y 4
   }
 
   const SUBS = [['spa', 'Español'], ['eng', 'English'], ['pob', 'Português (BR)'], ['off', 'Sin subtítulos']];
   const st = { dur: 0, t: 0, at: 0, paused: false, resumed: false, seekTo: null, vol: 1, muted: false };
   let onPlayerStart = null;   // en modo TV: entra a pantalla completa cuando el video arranca
-  const send = (c, v) => { try { f.contentWindow.postMessage({ source: 'bingeapi_player_command', command: c, value: v }, '*'); } catch (e) {} };
+  const esCine = () => currentServer === 'cinesrc';
+  const send = (c, v) => {
+    let msg = { source: 'bingeapi_player_command', command: c, value: v };
+    if (esCine()) {
+      const [command, args] = c === 'toggle' ? [st.paused ? 'play' : 'pause', []] : c === 'volume' ? ['setVolume', [v]]
+        : c === 'mute' ? ['setMuted', [true]] : c === 'unmute' ? ['setMuted', [false]] : [c, v === undefined ? [] : [v]];
+      msg = { type: 'cinesrc:command', command, args };
+    }
+    try { f.contentWindow.postMessage(msg, '*'); } catch (e) {}
+  };
   const now = () => st.t + (st.paused ? 0 : Math.max(0, (Date.now() - st.at) / 1000));
   const getSub = () => { try { return localStorage.getItem('mz_tv_sub') || 'spa'; } catch (e) { return 'spa'; } };
 
   // Cada vez que el iframe carga una página nueva, se vuelve a empezar (duración, reanudar)
   f.addEventListener('load', () => {
     if (f.src && f.src.indexOf('about:blank') < 0) { st.dur = 0; st.resumed = false; st.paused = false; }
+  });
+
+  // ── Eventos de CineSrc (el progreso y el fin de episodio ya se manejan aparte) ──
+  window.addEventListener('message', (e) => {
+    const d = e.data;
+    if (!d || !d.type || e.source !== f.contentWindow) return;
+    try { if (!new URL(e.origin).hostname.endsWith('cinesrc.st')) return; } catch (_) { return; }
+    switch (d.type) {
+      case 'cinesrc:timeupdate':
+        st.t = Number(d.currentTime) || 0; st.at = Date.now(); st.dur = Number(d.duration) || st.dur;
+        if (!st.resumed && st.dur) { st.resumed = true; if (onPlayerStart) onPlayerStart(); }
+        break;
+      case 'cinesrc:play':   st.paused = false; st.at = Date.now(); break;
+      case 'cinesrc:pause':  st.t = now(); st.paused = true; break;
+      case 'cinesrc:seeked': st.t = Number(d.currentTime) || st.t; st.at = Date.now(); break;
+    }
   });
 
   // ── Eventos del reproductor → progreso, reanudar, fin de episodio ──
@@ -10502,9 +10535,74 @@ switchProfileBtn?.addEventListener("click", (e) => {
     lastIcon = ''; upd();
     clearInterval(updT); updT = setInterval(upd, 250); armHide();
   }
+  // Subtítulos propios para el Servidor 1 (OpenSubtitles, sin clave)
+  const subBox = document.createElement('div');
+  subBox.style.cssText = 'position:fixed;left:8%;right:8%;bottom:8%;z-index:2147483000;pointer-events:none;display:none;text-align:center';
+  const subTxt = document.createElement('span');
+  subTxt.style.cssText = 'display:inline-block;white-space:pre-line;font:500 42px/1.35 "DM Sans",sans-serif;color:#fff;background:rgba(0,0,0,.6);padding:4px 18px;border-radius:8px';
+  subBox.appendChild(subTxt); document.body.appendChild(subBox);
+  let cues = [], subKey = '', subList = [], subIdx = 0, subDelay = 0, subInfo = '';
+
+  const parseSrt = (txt) => txt.replace(/\r/g, '').split(/\n\n+/).map(block => {
+    const lines = block.split('\n'), i = lines.findIndex(l => l.includes('-->'));
+    if (i < 0) return null;
+    const [a, b] = lines[i].split('-->').map(x => x.trim().split(' ')[0].replace(',', '.').split(':').reduce((t, n) => t * 60 + Number(n), 0));
+    return { a, b, text: lines.slice(i + 1).join('\n').replace(/<[^>]+>|\{[^}]+\}/g, '') };
+  }).filter(Boolean);
+
+  let tries = 0, lastKey = '';
+  const getT = (url) => Promise.race([fetch(url, { cache: 'no-store' }), new Promise((_, no) => setTimeout(() => no(new Error('tiempo')), 8000))]);
+  // Si falla la primera vez se reintenta solo (antes había que cambiar de idioma y volver)
+  const subFail = (key, msg) => {
+    if (key !== subKey) return;
+    subInfo = msg;
+    if (tries++ < 5) setTimeout(() => { if (key === subKey) subKey = ''; }, 2500);
+  };
+  async function loadSubFile(key) {
+    cues = []; subInfo = 'Cargando subtítulos…';
+    try {
+      const r = await getT(subList[subIdx].url); if (!r.ok) throw new Error(r.status);
+      const list = parseSrt(await r.text()); if (!list.length) throw new Error('vacío');
+      if (key === subKey) { cues = list; subInfo = ''; }
+    } catch (e) { subFail(key, 'No se pudo cargar el subtítulo'); }
+  }
+  async function findSubs(key, lang) {
+    cues = []; subList = []; subIdx = 0; subDelay = 0; subInfo = 'Buscando subtítulos…';
+    const isTv = currentType === 'tv', id = currentItem.id, s = currentSeason, ep = currentEpisode;
+    try {
+      const ext = await (await getT(API_BASE + '/' + (isTv ? 'tv' : 'movie') + '/' + id + '/external_ids?api_key=' + API_KEY)).json();
+      const path = isTv ? 'series/' + ext.imdb_id + ':' + s + ':' + ep : 'movie/' + ext.imdb_id;
+      const j = await (await getT('https://opensubtitles-v3.strem.io/subtitles/' + path + '.json')).json();
+      if (key !== subKey) return;
+      subList = (j.subtitles || []).filter(x => x.lang === lang);
+      if (subList.length) { subIdx = tries % subList.length; loadSubFile(key); } else subFail(key, 'No hay subtítulos en ese idioma');
+    } catch (e) { subFail(key, 'No se pudieron buscar los subtítulos'); }
+  }
+  let infoSeen = '', infoAt = 0;
+  setInterval(() => {
+    const lang = getSub();
+    if (!esCine() || !currentItem || lang === 'off' || !playingFs()) { subBox.style.display = 'none'; return; }
+    const key = [currentItem.id, currentType === 'tv' ? currentSeason + 'x' + currentEpisode : '', lang].join('|');
+    if (key !== subKey) { if (key !== lastKey) { lastKey = key; tries = 0; } subKey = key; findSubs(key, lang); }
+    if (subInfo !== infoSeen) { infoSeen = subInfo; infoAt = Date.now(); }
+    const t = now() - subDelay;
+    const cue = cues.find(c => t >= c.a && t <= c.b);
+    const text = subInfo && Date.now() - infoAt < 6000 ? subInfo : (cue ? cue.text : '');
+    subTxt.textContent = text;
+    subBox.style.bottom = bar.classList.contains('on') ? '34%' : '8%';
+    subBox.style.display = text ? '' : 'none';
+  }, 200);
+
+  const delayTxt = () => (subDelay > 0 ? '+' : '') + subDelay.toFixed(1).replace('.', ',') + ' s';
   function openMenu() {
     const cur = getSub();
     menu.innerHTML = SUBS.map(([c, n]) => '<button data-c="' + c + '" class="' + (c === cur ? 'sel' : '') + '">' + (c === cur ? '✓ ' : '') + n + '</button>').join('');
+    if (esCine() && cur !== 'off') {
+      menu.innerHTML += '<div style="text-align:center;padding-top:8px;font-weight:600">Ajustar subtítulo</div>' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">' +
+          '<button data-s="early">◀ −0,5</button><span id="tvc-delay">' + delayTxt() + '</span><button data-s="late">+0,5 ▶</button></div>' +
+        '<button data-s="other">Probar otra versión</button>';
+    }
     menu.classList.add('on'); menuOpen = true;
     mIdx = Math.max(0, SUBS.findIndex(x => x[0] === cur)); mbtns()[mIdx].focus();
     clearTimeout(hideT);
@@ -10512,6 +10610,7 @@ switchProfileBtn?.addEventListener("click", (e) => {
   function closeMenu() { menu.classList.remove('on'); menuOpen = false; }
   function pickSub(code) {
     try { localStorage.setItem('mz_tv_sub', code); } catch (e) {}
+    if (esCine()) { closeMenu(); show(toggleB); return; }   // los propios cambian sin recargar el video
     st.seekTo = now(); st.resumed = false;            // al recargar con otros subtítulos, vuelve al mismo segundo
     closeMenu();
     f.src = 'about:blank';
@@ -10528,6 +10627,15 @@ switchProfileBtn?.addEventListener("click", (e) => {
   bar.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.c) return pickSub(b.dataset.c);
+    if (b.dataset.s) {
+      if (b.dataset.s === 'other') {
+        if (subList.length > 1) { subIdx = (subIdx + 1) % subList.length; loadSubFile(subKey); b.textContent = 'Probar otra versión (' + (subIdx + 1) + '/' + subList.length + ')'; }
+      } else {
+        subDelay += b.dataset.s === 'late' ? 0.5 : -0.5;
+        menu.querySelector('#tvc-delay').textContent = delayTxt();
+      }
+      return;
+    }
     switch (b.dataset.a) {
       case 'back':   jump(now() - 10); break;
       case 'fwd':    jump(now() + 10); break;
@@ -10549,8 +10657,17 @@ switchProfileBtn?.addEventListener("click", (e) => {
     const on = bar.classList.contains('on');
     let used = true;
     if (menuOpen) {
-      if (k === 'ArrowUp' || k === 'ArrowLeft')         { mIdx = Math.max(0, mIdx - 1); mbtns()[mIdx].focus(); }
-      else if (k === 'ArrowDown' || k === 'ArrowRight') { mIdx = Math.min(SUBS.length - 1, mIdx + 1); mbtns()[mIdx].focus(); }
+      if (k.indexOf('Arrow') === 0) {
+        const all = mbtns(), row = all[mIdx].dataset.s;
+        const side = k === 'ArrowLeft' || k === 'ArrowRight', dir = k === 'ArrowUp' || k === 'ArrowLeft' ? -1 : 1;
+        if (side) { if (row === 'early' && dir > 0) mIdx++; else if (row === 'late' && dir < 0) mIdx--; }
+        else {
+          let step = dir;
+          if ((row === 'early' && dir > 0) || (row === 'late' && dir < 0)) step = 2 * dir;   // salta el otro botón de la fila
+          mIdx = Math.max(0, Math.min(all.length - 1, mIdx + step));
+        }
+        all[mIdx].focus();
+      }
       else if (isOk)   { mbtns()[mIdx].click(); }
       else if (isBack) { closeMenu(); show(bar.querySelector('[data-a="subs"]')); }
       else used = false;
