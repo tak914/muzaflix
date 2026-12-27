@@ -19,6 +19,302 @@
   <script>
   (function(){try{var t=localStorage.getItem("muzaflix_theme");if(t&&t!=="esmeralda"){document.documentElement.setAttribute("data-theme",t);var m={esmeralda:"#050705",oceano:"#04070a",carmesi:"#080505",violeta:"#06050a",ambar:"#080604",rosa:"#080508",medianoche:"#050505"};var el=document.querySelector('meta[name="theme-color"]');if(el&&m[t])el.setAttribute("content",m[t]);}}catch(e){}})();
   </script>
+<script id="mz-i18n-engine">
+/* ─── IDIOMAS: motor i18n de Muzaflix ─────────────────────────
+   - El idioma se elige en Configuración → Idioma y se guarda en localStorage ("muzaflix_lang").
+   - La interfaz se traduce en el DOM (textos y atributos placeholder/title/aria-label),
+     incluyendo el contenido que la app genera después (MutationObserver).
+   - Los metadatos que se piden a TMDb usan el idioma elegido (ver MZ_I18N.tmdbLanguage()).
+   ─────────────────────────────────────────────────────────────── */
+(function () {
+  "use strict";
+
+  var LANGS = {
+    es: { name: "Español",   htmlLang: "es", tmdb: "es-MX", locale: "es-AR" },
+    en: { name: "English",   htmlLang: "en", tmdb: "en-US", locale: "en-US" },
+    pt: { name: "Português", htmlLang: "pt", tmdb: "pt-BR", locale: "pt-BR" }
+  };
+  var ORDER = ["es", "en", "pt"];
+  var KEY = "muzaflix_lang";
+
+  function readSaved() {
+    try { var l = localStorage.getItem(KEY); if (LANGS[l]) return l; } catch (e) {}
+    var prefs = navigator.languages || [navigator.language || ""];
+    for (var i = 0; i < prefs.length; i++) {
+      var code = String(prefs[i]).slice(0, 2).toLowerCase();
+      if (LANGS[code]) return code;
+    }
+    return "en";
+  }
+  var current = readSaved();
+
+  var DICT = {
+    en: { "Configuración": "Settings", "Preferencias": "Preferences", "Apariencia": "Appearance", "Color ambiental del modal": "Modal ambient color", "Tiñe el modal con el color del póster": "Tint the modal with the poster's color", "Idioma": "Language", "Interfaz y catálogo": "Interface & catalog", "Próximamente": "Coming soon", "Datos": "Data", "Limpiar Continuar Viendo": "Clear Continue Watching", "Sesión": "Session", "Cerrar sesión": "Sign out", "Info": "Info", "Acerca de": "About", "Muzaflix no almacena ni aloja contenido multimedia o archivos de video en sus servidores.": "Muzaflix does not store or host multimedia content or video files on its servers.", "Contenido (portadas, reparto, sinopsis, metadatos) provisto por": "Content (posters, cast, synopsis, metadata) provided by", "Esmeralda": "Emerald", "Océano": "Ocean", "Carmesí": "Crimson", "Violeta": "Violet", "Ámbar": "Amber", "Rosa": "Pink", "Medianoche": "Midnight", "Inicio": "Home", "Explorar": "Explore", "Mi Espacio": "My Space", "Mi Lista": "My List", "Mi lista": "My List", "Social": "Social", "Ver en grupo": "Watch together", "Continuar Viendo": "Continue Watching", "Cambiar perfil": "Switch profile", "Abrir menú": "Open menu", "Cerrar menú": "Close menu", "Instalar Muzaflix 📲": "Install Muzaflix 📲", "Buscar": "Search", "Catálogo": "Catalog", "Volver": "Back", "Cerrar": "Close", "Historial": "History", "Para ti": "For you", "Resultados": "Results", "Cargar más": "Load more", "VER MÁS": "SEE MORE", "Ver más": "See more", "TOP DEL DÍA": "TOP OF THE DAY", "Ver ahora": "Watch now", "Más información": "More info", "SERIE": "SERIES", "Populares Ahora": "Popular Now", "¿Llegaste hasta acá?": "Did you make it this far?", "llegaste al final.": "you reached the end.", "Tocá para ver una película al azar 🎬": "Tap to watch a random movie 🎬", "Todo": "All", "Todos": "All", "Acción": "Action", "Comedia": "Comedy", "Terror": "Horror", "Drama": "Drama", "Sci-Fi": "Sci-Fi", "Animación": "Animation", "Aventura": "Adventure", "Crimen": "Crime", "Fantasía": "Fantasy", "Romance": "Romance", "Documental": "Documentary", "Filtrar por plataforma de streaming": "Filter by streaming platform", "Buscar películas y series...": "Search movies and shows...", "Películas, series, personas...": "Movies, shows, people...", "Buscar en la tele": "Search on TV", "Buscar en la tele…": "Search on TV…", "Limpiar": "Clear", "Borrar": "Delete", "⌫ Borrar": "⌫ Delete", "Espacio": "Space", "Sin resultados.": "No results.", "Sin resultados": "No results", "Buscando...": "Searching...", "Error al buscar.": "Search failed.", "Error al cargar.": "Failed to load.", "Error en la respuesta de TMDb": "Error in the TMDb response", "Atrás": "Back", "Abajo": "Down", "Arriba": "Up", "Izquierda": "Left", "Derecha": "Right", "OK": "OK", "Abrir control": "Open control", "Pausar o seguir": "Pause or resume", "Progreso": "Progress", "¿Quién está viendo?": "Who's watching?", "Editar perfil": "Edit profile", "Nuevo": "New", "Introducir nombre": "Enter name", "Cancelar": "Cancel", "Guardar cambios": "Save changes", "Guardar": "Save", "🗑 Eliminar perfil": "🗑 Delete profile", "Añadir perfil": "Add profile", "Cambiar imagen de perfil": "Change profile picture", "Listo": "Done", "Editar": "Edit", "Eliminar": "Delete", "Perfiles encontrados": "Profiles found", "Encontramos perfiles guardados en este dispositivo. ¿Querés asociarlos a tu cuenta?": "We found profiles saved on this device. Do you want to link them to your account?", "Sí, son míos": "Yes, they're mine", "No, empezar de cero": "No, start from scratch", "Perfil": "Profile", "Favoritos": "Favorites", "Calificaciones": "Ratings", "Tus calificaciones": "Your ratings", "Todavía no calificaste ninguna película.": "You haven't rated any movie yet.", "Buscá una arriba para empezar.": "Search for one above to get started.", "Busca una película para calificar": "Search for a movie to rate", "Escribí tu comentario o reseña...": "Write your comment or review...", "¿Contiene spoilers?": "Contains spoilers?", "Sí": "Yes", "No": "No", "Guardar calificación": "Save rating", "Elegí al menos 1 estrella.": "Choose at least 1 star.", "Todavía no guardaste nada.": "You haven't saved anything yet.", "Explorá el catálogo y tocá ❤️ para agregar.": "Explore the catalog and tap ❤️ to add.", "¿Eliminar de Continuar Viendo?": "Remove from Continue Watching?", "¿Limpiar todo el historial de Continuar Viendo?": "Clear your entire Continue Watching history?", "✓ Historial limpiado": "✓ History cleared", "No has visto nada recientemente.": "You haven't watched anything recently.", "Quitado de Mi lista": "Removed from My List", "En mi lista": "In My List", "Añadir a mi lista": "Add to My List", "Añadir a Mi Lista": "Add to My List", "Añadido a Mi lista": "Added to My List", "Añadido a Mi Lista": "Added to My List", "días": "days", "hs": "h", "min": "min", "seg": "sec", "Todavía no está disponible para ver. Guárdalo en tu lista para no perdértelo.": "Not available to watch yet. Save it to your list so you don't miss it.", "¡Estreno hoy!": "Out today!", "¡ESTRENO HOY!": "OUT TODAY!", "¡YA DISPONIBLE!": "NOW AVAILABLE!", "Temporada": "Season", "Episodio": "Episode", "▶ Cargar Episodio": "▶ Load Episode", "Episodios": "Episodes", "Cargando episodios...": "Loading episodes...", "No se pudieron cargar los episodios.": "Couldn't load episodes.", "Servidor 1": "Server 1", "Servidor 2": "Server 2", "Servidor 3": "Server 3", "Servidor 4": "Server 4", "Recomendado": "Recommended", "Subtítulos": "Subtitles", "Servidor 1 Activo · Multi-idioma (incluye Español Latino) · Si hay problemas, usa ⛶ pantalla completa.": "Server 1 Active · Multi-language (includes Latin Spanish) · If you have issues, use ⛶ fullscreen.", "Servidor 2 Activo · Rápido y limpio · Subtítulos y audio configurable · Usa ⛶ pantalla completa.": "Server 2 Active · Fast and clean · Configurable subtitles and audio · Use ⛶ fullscreen.", "Servidor 3 Activo · Opción alternativa · Si hay problemas, usa ⛶ pantalla completa.": "Server 3 Active · Alternative option · If you have issues, use ⛶ fullscreen.", "Servidor 4 Activo · Subtítulos en español (con respaldo de OpenSubtitles) · Menú ⚙ del reproductor para cambiar servidor interno.": "Server 4 Active · Spanish subtitles (with OpenSubtitles fallback) · Player ⚙ menu to switch internal server.", "Pantalla Completa": "Fullscreen", "Salir de pantalla completa": "Exit fullscreen", "Siguiente episodio": "Next episode", "Siguiente capítulo ▶": "Next episode ▶", "Siguiente capítulo": "Next episode", "Reproduciendo automáticamente...": "Playing automatically...", "▶ Ver ahora": "▶ Watch now", "Reparto y equipo": "Cast & crew", "Reparto": "Cast", "Similar": "Similar", "Sin sinopsis disponible.": "No synopsis available.", "Sin descripción disponible.": "No description available.", "Sin título": "Untitled", "Sin Póster": "No poster", "Sin imagen": "No image", "Reproducir": "Play", "Comentarios": "Comments", "Compartir": "Share", "Control de TV": "TV control", "Controlando tu tele": "Controlling your TV", "En tu tele": "On your TV", "Enviar a TV": "Send to TV", "Enviar a la tele": "Send to TV", "¿A qué tele?": "Which TV?", "Buscando tu tele…": "Looking for your TV…", "Abrí Muzaflix en tu tele (o instalá la app) con esta misma cuenta. Se enviará apenas se conecte.": "Open Muzaflix on your TV (or install the app) with this same account. It will be sent as soon as it connects.", "Iniciá sesión para enviar a tu tele.": "Sign in to send to your TV.", "Continuar viendo desde acá": "Continue watching from here", "Presioná OK en el control de la tele para reproducir": "Press OK on the TV remote to play", "Parecidos (tocá para enviar)": "Similar (tap to send)", "Tocá para copiar el código": "Tap to copy the code", "Pausa / Play": "Play / Pause", "Retroceder 10 segundos": "Rewind 10 seconds", "Avanzar 10 segundos": "Forward 10 seconds", "Adelantar 10 segundos": "Skip forward 10 seconds", "Silenciar": "Mute", "Subir volumen": "Volume up", "Bajar volumen": "Volume down", "Siguiente actor": "Next cast member", "Saltar intro ⏭": "Skip intro ⏭", "En escena": "On screen", "Cargando subtítulos…": "Loading subtitles…", "Buscando subtítulos…": "Searching for subtitles…", "Ajustar subtítulo": "Adjust subtitle", "Probar otra versión": "Try another version", "No hay subtítulos en ese idioma": "No subtitles in that language", "No se pudieron buscar los subtítulos": "Couldn't search for subtitles", "No se pudo cargar el subtítulo": "Couldn't load the subtitle", "Sin subtítulos": "No subtitles", "Español": "Spanish", "Sala": "Room", "▶ Empezar": "▶ Start", "Invitar": "Invite", "Sincronizar": "Sync", "Sincronizar con la sala": "Sync with the room", "Salir": "Leave", "Escribí un comentario...": "Write a comment...", "Enviar": "Send", "Empezamos en": "Starting in", "Crear sala para este título": "Create a room for this title", "En grupo": "In group", "Sala en Servidor 1": "Room on Server 1", "Sala en Servidor 4": "Room on Server 4", "En grupo sólo funcionan los servidores 1 y 4.": "Only servers 1 and 4 work in group mode.", "Reproductor de la sala": "Room player", "Reproductor distinto": "Different player", "Para cambiarlo, salí de la sala, elegí otro y creá una nueva.": "To change it, leave the room, choose another one and create a new room.", "Código copiado": "Code copied", "Link copiado": "Link copied", "¡Copiado!": "Copied!", "¡Link copiado al portapapeles!": "Link copied to clipboard!", "Copiá este código:": "Copy this code:", "Copiá este link:": "Copy this link:", "Código de la sala (o pegá el link)": "Room code (or paste the link)", "Unirme": "Join", "Entrar a una sala": "Join a room", "Entrar": "Join", "Pegá el código (o el link) que te pasó quien creó la sala.": "Paste the code (or link) shared by the person who created the room.", "Ese código no parece válido. Revisalo e intentá de nuevo.": "That code doesn't seem valid. Check it and try again.", "No encontramos ninguna sala con ese código.": "We couldn't find a room with that code.", "Esa sala no existe": "That room doesn't exist", "Pedile a tu amigo un link nuevo.": "Ask your friend for a new link.", "No pudimos conectar. Revisá tu conexión.": "We couldn't connect. Check your connection.", "No se encontró ese código.": "That code wasn't found.", "Todavía cargando": "Still loading", "Todavía cargando, probá de nuevo en un segundo.": "Still loading, try again in a second.", "Probá de nuevo en un segundo.": "Try again in a second.", "No se pudo crear la sala": "Couldn't create the room", "No se pudo entrar a la sala": "Couldn't join the room", "Saliste de la sala": "You left the room", "Te uniste a la sala": "You joined the room", "Te invitaron a una sala": "You've been invited to a room", "Sincronizado": "Synced", "Te pusimos al ritmo de la sala.": "We synced you with the room.", "Todo lo que pase en el video se sincroniza con el grupo.": "Everything that happens in the video stays in sync with the group.", "Sin permisos en Firestore": "No Firestore permissions", "Revisá las reglas para la colección \"parties\".": "Check the rules for the \"parties\" collection.", "Revisá tu conexión o las reglas de Firestore.": "Check your connection or the Firestore rules.", "Firebase no respondió o rechazó la escritura (": "Firebase didn't respond or rejected the write (", "Iniciá sesión": "Sign in", "Iniciar sesión": "Sign in", "Necesitás una cuenta y un perfil activo para crear una sala.": "You need an account and an active profile to create a room.", "Necesitás una cuenta y un perfil activo para unirte a una sala.": "You need an account and an active profile to join a room.", "Iniciá sesión para unirte.": "Sign in to join.", "Miren lo mismo al mismo tiempo, con chat y reacciones.": "Watch the same thing at the same time, with chat and reactions.", "Comentá algo...": "Say something...", "Reaccionar o comentar": "React or comment", "Reacciones y comentarios del grupo": "Group reactions and comments", "😂 jajaja": "😂 hahaha", "😱 no puede ser": "😱 no way", "✋ pausen un toque": "✋ pause for a sec", "🤔 ¿qué pasó?": "🤔 what happened?", "Ocurrió un error. Probá de nuevo.": "Something went wrong. Try again.", "No se pudo enviar. Revisá tu conexión.": "Couldn't send. Check your connection.", "¿Salir de Muzaflix?": "Exit Muzaflix?", "ACEPTAR": "OK", "Sin permiso. Revisá las reglas de Realtime Database.": "Permission denied. Check the Realtime Database rules.", "Actividad": "Activity", "Amigos": "Friends", "Solicitudes": "Requests", "Mi código": "My code", "Preferencias de actividad": "Activity preferences", "Qué compartir": "What to share", "Qué compartir con amigos": "What to share with friends", "Añadidos a Mi Lista": "Added to My List", "Empezar a ver": "Start watching", "Cuando calificás una película o serie": "When you rate a movie or show", "Cuando guardás algo para ver después": "When you save something to watch later", "Cuando reproducís algo nuevo": "When you play something new", "Sin actividad aun": "No activity yet", "Agrega amigos para ver que estan": "Add friends to see what they're", "viendo, calificando y descubriendo.": "watching, rating and discovering.", "Compartí tu código": "Share your code", "o pedile el suyo para enviarle una solicitud": "or ask for theirs to send a request", "Todavia sin amigos": "No friends yet", "Compartí tu código para que te encuentren,": "Share your code so they can find you,", "o ingresá el de alguien para agregarlos.": "or enter someone's code to add them.", "Sin solicitudes": "No requests", "Cuando alguien ingrese tu código": "When someone enters your code", "aparecerá acá para que lo aceptes.": "it will appear here for you to accept.", "Código de amigo (ej: MUZA-4X9K)": "Friend code (e.g. MUZA-4X9K)", "Enviar solicitud": "Send request", "Tu código de perfil": "Your profile code", "Compartir invitación": "Share invite", "Compartí este código con tus amigos para que te encuentren en Muzaflix. Tocá el código para copiarlo.": "Share this code with your friends so they can find you on Muzaflix. Tap the code to copy it.", "Mirá qué ven tus amigos": "See what your friends are watching", "Social conecta tu cuenta con la de tus amigos para que descubran y compartan juntos.": "Social connects your account with your friends' so you can discover and share together.", "Actividad en tiempo real": "Real-time activity", "Enterate qué están viendo, calificando o agregando a su lista tus amigos.": "Find out what your friends are watching, rating or adding to their list.", "Reseñas de gente que conocés": "Reviews from people you know", "Calificaciones y comentarios de tus amigos, no de desconocidos.": "Ratings and comments from your friends, not strangers.", "Tu propio código de amistad": "Your own friend code", "Compartilo y conectá tu perfil con el de quien quieras, en segundos.": "Share it and connect your profile with whoever you want, in seconds.", "Crear cuenta gratis": "Create free account", "Es gratis y te toma menos de un minuto.": "It's free and takes less than a minute.", "o entrá con un código": "or sign in with a code", "Ya le enviaste una solicitud.": "You already sent a request.", "Ya son amigos.": "You're already friends.", "Solicitud enviada ✓": "Request sent ✓", "Ese código es el tuyo.": "That's your own code.", "Código no encontrado.": "Code not found.", "No se pudo conectar.": "Couldn't connect.", "No se pudo copiar el link.": "Couldn't copy the link.", "Link copiado ✓ pegalo donde quieras": "Link copied ✓ paste it anywhere", "👁 Ver spoiler": "👁 View spoiler", "Ver spoiler": "View spoiler", "(sin comentario)": "(no comment)", "Vos": "You", "salió": "left", "se unió": "joined", "agregó": "added", "calificó": "rated", "empezó a ver": "started watching", "interactuó con": "interacted with", "a Mi Lista": "to My List", "ahora": "just now", "¿Avisarte el día del estreno?": "Notify you on release day?", "Activa las notificaciones y te avisamos cuando salga.": "Turn on notifications and we'll let you know when it's out.", "Activar": "Enable", "Activadas en este dispositivo": "Enabled on this device", "Avisos de estrenos y de lo que sigues viendo": "Alerts for new releases and what you keep watching", "No se pudo activar": "Couldn't enable", "Revisa la conexión e inténtalo de nuevo.": "Check your connection and try again.", "Inicia sesión para activar las notificaciones": "Sign in to enable notifications", "Tu navegador no admite notificaciones": "Your browser doesn't support notifications", "Bloqueadas en el navegador. Actívalas en los ajustes del sitio": "Blocked in the browser. Enable them in the site settings", "En iPhone, añade Muzaflix a la pantalla de inicio para activarlas": "On iPhone, add Muzaflix to your home screen to enable them", "Falta configurar la clave VAPID en el código": "The VAPID key is missing in the code", "FCM no devolvió token": "FCM didn't return a token", "Notificaciones activadas": "Notifications enabled", "Te avisaremos de estrenos y de lo que sigues viendo.": "We'll let you know about new releases and what you're watching.", "🔥 Tendencias de la Semana": "🔥 Trending This Week", "Series en Tendencia": "Trending Series", "Últimos Estrenos": "Latest Releases", "⭐ Mejor Valoradas": "⭐ Top Rated", "Series Mejor Valoradas": "Top Rated Series", "🆕 Series Nuevas": "🆕 New Series", "Ciencia Ficción": "Science Fiction", "Thriller": "Thriller", "Misterio": "Mystery", "❤️ Romance": "❤️ Romance", "Historia": "History", "Musical": "Musical", "Comedias para Ver ya": "Comedies to Watch Now", "Series de Crimen": "Crime Series", "Drama en Series": "Drama Series", "Acción en Series": "Action Series", "Sci-Fi en Series": "Sci-Fi Series", "Documentales en Series": "Documentary Series", "🎌 Anime": "🎌 Anime", "🇰🇷 K-Dramas": "🇰🇷 K-Dramas", "Cine Internacional": "International Movies", "🇬🇧 Cine Británico": "🇬🇧 British Movies", "🇪🇸 Cine en Español": "🇪🇸 Spanish-Language Movies", "📼 Clásicos de los 90s": "📼 90s Classics", "🎞️ Cine de los 2000s": "🎞️ 2000s Movies", "🌟 Lo Mejor de los 80s": "🌟 Best of the 80s", "Muy Bien Valoradas": "Highly Rated", "Blockbusters": "Blockbusters", "Ganadoras de Oscar": "Oscar Winners", "🇦🇷 Cine Argentino": "🇦🇷 Argentine Movies", "Apocalipsis Zombie": "Zombie Apocalypse", "🍿 Noche de Cine": "🍿 Movie Night", "Películas Adolescentes": "Teen Movies", "Basadas en Hechos Reales": "Based on True Stories", "Añadidas Recientemente": "Recently Added", "Para Toda la Familia": "For the Whole Family", "Éxitos de Taquilla": "Box Office Hits", "Tendencias": "Trending", "Próximos estrenos": "Upcoming releases", "Buscando algo para vos...": "Finding something for you...", "Clásicos": "Classics", "Personajes": "Characters", "Hora de Aventura": "Adventure Time", "SPOILER": "SPOILER", "Iniciá sesión y elegí un perfil primero.": "Sign in and choose a profile first.", "No se encontró contenido disponible para esta plataforma.": "No content available found for this platform.", "Películas/series vistas": "Movies/shows watched", "Reseñas dejadas": "Reviews left", "Tu plataforma de streaming favorita. Explora el catálogo completo y tus listas desde el menú lateral.": "Your favorite streaming platform. Explore the full catalog and your lists from the side menu.", "una película": "a movie", "vacío": "empty", "¡Ya!": "Done!", "atrás": "back", "⏯️ Continuar Viendo": "⏯️ Continue Watching", "Ver": "View" },
+    pt: { "Configuración": "Configurações", "Preferencias": "Preferências", "Apariencia": "Aparência", "Color ambiental del modal": "Cor ambiente do modal", "Tiñe el modal con el color del póster": "Tingir o modal com a cor do pôster", "Idioma": "Idioma", "Interfaz y catálogo": "Interface e catálogo", "Próximamente": "Em breve", "Datos": "Dados", "Limpiar Continuar Viendo": "Limpar Continuar assistindo", "Sesión": "Sessão", "Cerrar sesión": "Sair da conta", "Info": "Info", "Acerca de": "Sobre", "Muzaflix no almacena ni aloja contenido multimedia o archivos de video en sus servidores.": "A Muzaflix não armazena nem hospeda conteúdo multimídia ou arquivos de vídeo em seus servidores.", "Contenido (portadas, reparto, sinopsis, metadatos) provisto por": "Conteúdo (capas, elenco, sinopse, metadados) fornecido por", "Esmeralda": "Esmeralda", "Océano": "Oceano", "Carmesí": "Carmesim", "Violeta": "Violeta", "Ámbar": "Âmbar", "Rosa": "Rosa", "Medianoche": "Meia-noite", "Inicio": "Início", "Explorar": "Explorar", "Mi Espacio": "Meu Espaço", "Mi Lista": "Minha Lista", "Mi lista": "Minha Lista", "Social": "Social", "Ver en grupo": "Assistir em grupo", "Continuar Viendo": "Continuar assistindo", "Cambiar perfil": "Trocar perfil", "Abrir menú": "Abrir menu", "Cerrar menú": "Fechar menu", "Instalar Muzaflix 📲": "Instalar Muzaflix 📲", "Buscar": "Buscar", "Catálogo": "Catálogo", "Volver": "Voltar", "Cerrar": "Fechar", "Historial": "Histórico", "Para ti": "Para você", "Resultados": "Resultados", "Cargar más": "Carregar mais", "VER MÁS": "VER MAIS", "Ver más": "Ver mais", "TOP DEL DÍA": "TOP DO DIA", "Ver ahora": "Assistir agora", "Más información": "Mais informações", "SERIE": "SÉRIE", "Populares Ahora": "Populares agora", "¿Llegaste hasta acá?": "Chegou até aqui?", "llegaste al final.": "você chegou ao final.", "Tocá para ver una película al azar 🎬": "Toque para ver um filme aleatório 🎬", "Todo": "Tudo", "Todos": "Todos", "Acción": "Ação", "Comedia": "Comédia", "Terror": "Terror", "Drama": "Drama", "Sci-Fi": "Ficção científica", "Animación": "Animação", "Aventura": "Aventura", "Crimen": "Crime", "Fantasía": "Fantasia", "Romance": "Romance", "Documental": "Documentário", "Filtrar por plataforma de streaming": "Filtrar por plataforma de streaming", "Buscar películas y series...": "Buscar filmes e séries...", "Películas, series, personas...": "Filmes, séries, pessoas...", "Buscar en la tele": "Buscar na TV", "Buscar en la tele…": "Buscar na TV…", "Limpiar": "Limpar", "Borrar": "Apagar", "⌫ Borrar": "⌫ Apagar", "Espacio": "Espaço", "Sin resultados.": "Sem resultados.", "Sin resultados": "Sem resultados", "Buscando...": "Buscando...", "Error al buscar.": "Erro ao buscar.", "Error al cargar.": "Erro ao carregar.", "Error en la respuesta de TMDb": "Erro na resposta do TMDb", "Atrás": "Voltar", "Abajo": "Baixo", "Arriba": "Cima", "Izquierda": "Esquerda", "Derecha": "Direita", "OK": "OK", "Abrir control": "Abrir controle", "Pausar o seguir": "Pausar ou continuar", "Progreso": "Progresso", "¿Quién está viendo?": "Quem está assistindo?", "Editar perfil": "Editar perfil", "Nuevo": "Novo", "Introducir nombre": "Digite o nome", "Cancelar": "Cancelar", "Guardar cambios": "Salvar alterações", "Guardar": "Salvar", "🗑 Eliminar perfil": "🗑 Excluir perfil", "Añadir perfil": "Adicionar perfil", "Cambiar imagen de perfil": "Alterar imagem de perfil", "Listo": "Pronto", "Editar": "Editar", "Eliminar": "Excluir", "Perfiles encontrados": "Perfis encontrados", "Encontramos perfiles guardados en este dispositivo. ¿Querés asociarlos a tu cuenta?": "Encontramos perfis salvos neste dispositivo. Deseja vinculá-los à sua conta?", "Sí, son míos": "Sim, são meus", "No, empezar de cero": "Não, começar do zero", "Perfil": "Perfil", "Favoritos": "Favoritos", "Calificaciones": "Avaliações", "Tus calificaciones": "Suas avaliações", "Todavía no calificaste ninguna película.": "Você ainda não avaliou nenhum filme.", "Buscá una arriba para empezar.": "Busque um acima para começar.", "Busca una película para calificar": "Busque um filme para avaliar", "Escribí tu comentario o reseña...": "Escreva seu comentário ou resenha...", "¿Contiene spoilers?": "Contém spoilers?", "Sí": "Sim", "No": "Não", "Guardar calificación": "Salvar avaliação", "Elegí al menos 1 estrella.": "Escolha pelo menos 1 estrela.", "Todavía no guardaste nada.": "Você ainda não salvou nada.", "Explorá el catálogo y tocá ❤️ para agregar.": "Explore o catálogo e toque em ❤️ para adicionar.", "¿Eliminar de Continuar Viendo?": "Remover de Continuar assistindo?", "¿Limpiar todo el historial de Continuar Viendo?": "Limpar todo o histórico de Continuar assistindo?", "✓ Historial limpiado": "✓ Histórico limpo", "No has visto nada recientemente.": "Você não assistiu nada recentemente.", "Quitado de Mi lista": "Removido da Minha Lista", "En mi lista": "Na Minha Lista", "Añadir a mi lista": "Adicionar à Minha Lista", "Añadir a Mi Lista": "Adicionar à Minha Lista", "Añadido a Mi lista": "Adicionado à Minha Lista", "Añadido a Mi Lista": "Adicionado à Minha Lista", "días": "dias", "hs": "h", "min": "min", "seg": "seg", "Todavía no está disponible para ver. Guárdalo en tu lista para no perdértelo.": "Ainda não está disponível para assistir. Salve na sua lista para não perder.", "¡Estreno hoy!": "Estreia hoje!", "¡ESTRENO HOY!": "ESTREIA HOJE!", "¡YA DISPONIBLE!": "JÁ DISPONÍVEL!", "Temporada": "Temporada", "Episodio": "Episódio", "▶ Cargar Episodio": "▶ Carregar episódio", "Episodios": "Episódios", "Cargando episodios...": "Carregando episódios...", "No se pudieron cargar los episodios.": "Não foi possível carregar os episódios.", "Servidor 1": "Servidor 1", "Servidor 2": "Servidor 2", "Servidor 3": "Servidor 3", "Servidor 4": "Servidor 4", "Recomendado": "Recomendado", "Subtítulos": "Legendas", "Servidor 1 Activo · Multi-idioma (incluye Español Latino) · Si hay problemas, usa ⛶ pantalla completa.": "Servidor 1 ativo · Multi-idioma (inclui espanhol latino) · Se houver problemas, use ⛶ tela cheia.", "Servidor 2 Activo · Rápido y limpio · Subtítulos y audio configurable · Usa ⛶ pantalla completa.": "Servidor 2 ativo · Rápido e limpo · Legendas e áudio configuráveis · Use ⛶ tela cheia.", "Servidor 3 Activo · Opción alternativa · Si hay problemas, usa ⛶ pantalla completa.": "Servidor 3 ativo · Opção alternativa · Se houver problemas, use ⛶ tela cheia.", "Servidor 4 Activo · Subtítulos en español (con respaldo de OpenSubtitles) · Menú ⚙ del reproductor para cambiar servidor interno.": "Servidor 4 ativo · Legendas em espanhol (com backup do OpenSubtitles) · Menu ⚙ do reprodutor para trocar o servidor interno.", "Pantalla Completa": "Tela cheia", "Salir de pantalla completa": "Sair da tela cheia", "Siguiente episodio": "Próximo episódio", "Siguiente capítulo ▶": "Próximo episódio ▶", "Siguiente capítulo": "Próximo episódio", "Reproduciendo automáticamente...": "Reproduzindo automaticamente...", "▶ Ver ahora": "▶ Assistir agora", "Reparto y equipo": "Elenco e equipe", "Reparto": "Elenco", "Similar": "Semelhantes", "Sin sinopsis disponible.": "Sinopse indisponível.", "Sin descripción disponible.": "Descrição indisponível.", "Sin título": "Sem título", "Sin Póster": "Sem pôster", "Sin imagen": "Sem imagem", "Reproducir": "Reproduzir", "Comentarios": "Comentários", "Compartir": "Compartilhar", "Control de TV": "Controle da TV", "Controlando tu tele": "Controlando sua TV", "En tu tele": "Na sua TV", "Enviar a TV": "Enviar para a TV", "Enviar a la tele": "Enviar para a TV", "¿A qué tele?": "Para qual TV?", "Buscando tu tele…": "Procurando sua TV…", "Abrí Muzaflix en tu tele (o instalá la app) con esta misma cuenta. Se enviará apenas se conecte.": "Abra a Muzaflix na sua TV (ou instale o app) com esta mesma conta. Será enviado assim que conectar.", "Iniciá sesión para enviar a tu tele.": "Entre na sua conta para enviar para a TV.", "Continuar viendo desde acá": "Continuar assistindo daqui", "Presioná OK en el control de la tele para reproducir": "Pressione OK no controle da TV para reproduzir", "Parecidos (tocá para enviar)": "Parecidos (toque para enviar)", "Tocá para copiar el código": "Toque para copiar o código", "Pausa / Play": "Reproduzir / Pausar", "Retroceder 10 segundos": "Retroceder 10 segundos", "Avanzar 10 segundos": "Avançar 10 segundos", "Adelantar 10 segundos": "Avançar 10 segundos", "Silenciar": "Silenciar", "Subir volumen": "Aumentar volume", "Bajar volumen": "Diminuir volume", "Siguiente actor": "Próximo ator", "Saltar intro ⏭": "Pular abertura ⏭", "En escena": "Em cena", "Cargando subtítulos…": "Carregando legendas…", "Buscando subtítulos…": "Buscando legendas…", "Ajustar subtítulo": "Ajustar legenda", "Probar otra versión": "Tentar outra versão", "No hay subtítulos en ese idioma": "Não há legendas nesse idioma", "No se pudieron buscar los subtítulos": "Não foi possível buscar as legendas", "No se pudo cargar el subtítulo": "Não foi possível carregar a legenda", "Sin subtítulos": "Sem legendas", "Español": "Espanhol", "Sala": "Sala", "▶ Empezar": "▶ Começar", "Invitar": "Convidar", "Sincronizar": "Sincronizar", "Sincronizar con la sala": "Sincronizar com a sala", "Salir": "Sair", "Escribí un comentario...": "Escreva um comentário...", "Enviar": "Enviar", "Empezamos en": "Começando em", "Crear sala para este título": "Criar sala para este título", "En grupo": "Em grupo", "Sala en Servidor 1": "Sala no Servidor 1", "Sala en Servidor 4": "Sala no Servidor 4", "En grupo sólo funcionan los servidores 1 y 4.": "Em grupo, só funcionam os servidores 1 e 4.", "Reproductor de la sala": "Reprodutor da sala", "Reproductor distinto": "Reprodutor diferente", "Para cambiarlo, salí de la sala, elegí otro y creá una nueva.": "Para trocar, saia da sala, escolha outro e crie uma nova.", "Código copiado": "Código copiado", "Link copiado": "Link copiado", "¡Copiado!": "Copiado!", "¡Link copiado al portapapeles!": "Link copiado para a área de transferência!", "Copiá este código:": "Copie este código:", "Copiá este link:": "Copie este link:", "Código de la sala (o pegá el link)": "Código da sala (ou cole o link)", "Unirme": "Entrar", "Entrar a una sala": "Entrar em uma sala", "Entrar": "Entrar", "Pegá el código (o el link) que te pasó quien creó la sala.": "Cole o código (ou link) que a pessoa que criou a sala te passou.", "Ese código no parece válido. Revisalo e intentá de nuevo.": "Esse código não parece válido. Confira e tente novamente.", "No encontramos ninguna sala con ese código.": "Não encontramos nenhuma sala com esse código.", "Esa sala no existe": "Essa sala não existe", "Pedile a tu amigo un link nuevo.": "Peça um novo link ao seu amigo.", "No pudimos conectar. Revisá tu conexión.": "Não foi possível conectar. Verifique sua conexão.", "No se encontró ese código.": "Código não encontrado.", "Todavía cargando": "Ainda carregando", "Todavía cargando, probá de nuevo en un segundo.": "Ainda carregando, tente novamente em um segundo.", "Probá de nuevo en un segundo.": "Tente novamente em um segundo.", "No se pudo crear la sala": "Não foi possível criar a sala", "No se pudo entrar a la sala": "Não foi possível entrar na sala", "Saliste de la sala": "Você saiu da sala", "Te uniste a la sala": "Você entrou na sala", "Te invitaron a una sala": "Você foi convidado para uma sala", "Sincronizado": "Sincronizado", "Te pusimos al ritmo de la sala.": "Sincronizamos você com a sala.", "Todo lo que pase en el video se sincroniza con el grupo.": "Tudo o que acontece no vídeo é sincronizado com o grupo.", "Sin permisos en Firestore": "Sem permissões no Firestore", "Revisá las reglas para la colección \"parties\".": "Verifique as regras da coleção \"parties\".", "Revisá tu conexión o las reglas de Firestore.": "Verifique sua conexão ou as regras do Firestore.", "Firebase no respondió o rechazó la escritura (": "O Firebase não respondeu ou rejeitou a gravação (", "Iniciá sesión": "Entre na sua conta", "Iniciar sesión": "Entrar", "Necesitás una cuenta y un perfil activo para crear una sala.": "Você precisa de uma conta e um perfil ativo para criar uma sala.", "Necesitás una cuenta y un perfil activo para unirte a una sala.": "Você precisa de uma conta e um perfil ativo para entrar em uma sala.", "Iniciá sesión para unirte.": "Entre na sua conta para entrar.", "Miren lo mismo al mismo tiempo, con chat y reacciones.": "Assistam à mesma coisa ao mesmo tempo, com chat e reações.", "Comentá algo...": "Comente algo...", "Reaccionar o comentar": "Reagir ou comentar", "Reacciones y comentarios del grupo": "Reações e comentários do grupo", "😂 jajaja": "😂 hahaha", "😱 no puede ser": "😱 não pode ser", "✋ pausen un toque": "✋ pausa aí", "🤔 ¿qué pasó?": "🤔 o que aconteceu?", "Ocurrió un error. Probá de nuevo.": "Ocorreu um erro. Tente novamente.", "No se pudo enviar. Revisá tu conexión.": "Não foi possível enviar. Verifique sua conexão.", "¿Salir de Muzaflix?": "Sair da Muzaflix?", "ACEPTAR": "ACEITAR", "Sin permiso. Revisá las reglas de Realtime Database.": "Sem permissão. Verifique as regras do Realtime Database.", "Actividad": "Atividade", "Amigos": "Amigos", "Solicitudes": "Solicitações", "Mi código": "Meu código", "Preferencias de actividad": "Preferências de atividade", "Qué compartir": "O que compartilhar", "Qué compartir con amigos": "O que compartilhar com amigos", "Añadidos a Mi Lista": "Adicionados à Minha Lista", "Empezar a ver": "Começar a assistir", "Cuando calificás una película o serie": "Quando você avalia um filme ou série", "Cuando guardás algo para ver después": "Quando você salva algo para assistir depois", "Cuando reproducís algo nuevo": "Quando você reproduz algo novo", "Sin actividad aun": "Sem atividade ainda", "Agrega amigos para ver que estan": "Adicione amigos para ver o que estão", "viendo, calificando y descubriendo.": "assistindo, avaliando e descobrindo.", "Compartí tu código": "Compartilhe seu código", "o pedile el suyo para enviarle una solicitud": "ou peça o deles para enviar uma solicitação", "Todavia sin amigos": "Ainda sem amigos", "Compartí tu código para que te encuentren,": "Compartilhe seu código para que te encontrem,", "o ingresá el de alguien para agregarlos.": "ou digite o de alguém para adicioná-los.", "Sin solicitudes": "Sem solicitações", "Cuando alguien ingrese tu código": "Quando alguém inserir seu código", "aparecerá acá para que lo aceptes.": "ele aparecerá aqui para você aceitar.", "Código de amigo (ej: MUZA-4X9K)": "Código de amigo (ex.: MUZA-4X9K)", "Enviar solicitud": "Enviar solicitação", "Tu código de perfil": "Seu código de perfil", "Compartir invitación": "Compartilhar convite", "Compartí este código con tus amigos para que te encuentren en Muzaflix. Tocá el código para copiarlo.": "Compartilhe este código com seus amigos para que te encontrem na Muzaflix. Toque no código para copiá-lo.", "Mirá qué ven tus amigos": "Veja o que seus amigos estão assistindo", "Social conecta tu cuenta con la de tus amigos para que descubran y compartan juntos.": "O Social conecta sua conta à de seus amigos para que descubram e compartilhem juntos.", "Actividad en tiempo real": "Atividade em tempo real", "Enterate qué están viendo, calificando o agregando a su lista tus amigos.": "Saiba o que seus amigos estão assistindo, avaliando ou adicionando à lista.", "Reseñas de gente que conocés": "Resenhas de pessoas que você conhece", "Calificaciones y comentarios de tus amigos, no de desconocidos.": "Avaliações e comentários dos seus amigos, não de estranhos.", "Tu propio código de amistad": "Seu próprio código de amizade", "Compartilo y conectá tu perfil con el de quien quieras, en segundos.": "Compartilhe e conecte seu perfil com o de quem quiser, em segundos.", "Crear cuenta gratis": "Criar conta grátis", "Es gratis y te toma menos de un minuto.": "É grátis e leva menos de um minuto.", "o entrá con un código": "ou entre com um código", "Ya le enviaste una solicitud.": "Você já enviou uma solicitação.", "Ya son amigos.": "Vocês já são amigos.", "Solicitud enviada ✓": "Solicitação enviada ✓", "Ese código es el tuyo.": "Esse código é o seu.", "Código no encontrado.": "Código não encontrado.", "No se pudo conectar.": "Não foi possível conectar.", "No se pudo copiar el link.": "Não foi possível copiar o link.", "Link copiado ✓ pegalo donde quieras": "Link copiado ✓ cole onde quiser", "👁 Ver spoiler": "👁 Ver spoiler", "Ver spoiler": "Ver spoiler", "(sin comentario)": "(sem comentário)", "Vos": "Você", "salió": "saiu", "se unió": "entrou", "agregó": "adicionou", "calificó": "avaliou", "empezó a ver": "começou a assistir", "interactuó con": "interagiu com", "a Mi Lista": "à Minha Lista", "ahora": "agora", "¿Avisarte el día del estreno?": "Avisar no dia do lançamento?", "Activa las notificaciones y te avisamos cuando salga.": "Ative as notificações e avisamos quando lançar.", "Activar": "Ativar", "Activadas en este dispositivo": "Ativadas neste dispositivo", "Avisos de estrenos y de lo que sigues viendo": "Avisos de lançamentos e do que você continua assistindo", "No se pudo activar": "Não foi possível ativar", "Revisa la conexión e inténtalo de nuevo.": "Verifique a conexão e tente novamente.", "Inicia sesión para activar las notificaciones": "Entre na sua conta para ativar as notificações", "Tu navegador no admite notificaciones": "Seu navegador não oferece suporte a notificações", "Bloqueadas en el navegador. Actívalas en los ajustes del sitio": "Bloqueadas no navegador. Ative-as nas configurações do site", "En iPhone, añade Muzaflix a la pantalla de inicio para activarlas": "No iPhone, adicione a Muzaflix à tela de início para ativá-las", "Falta configurar la clave VAPID en el código": "Falta configurar a chave VAPID no código", "FCM no devolvió token": "O FCM não retornou um token", "Notificaciones activadas": "Notificações ativadas", "Te avisaremos de estrenos y de lo que sigues viendo.": "Avisaremos sobre lançamentos e o que você continua assistindo.", "🔥 Tendencias de la Semana": "🔥 Tendências da semana", "Series en Tendencia": "Séries em alta", "Últimos Estrenos": "Últimos lançamentos", "⭐ Mejor Valoradas": "⭐ Mais bem avaliados", "Series Mejor Valoradas": "Séries mais bem avaliadas", "🆕 Series Nuevas": "🆕 Séries novas", "Ciencia Ficción": "Ficção científica", "Thriller": "Suspense", "Misterio": "Mistério", "❤️ Romance": "❤️ Romance", "Historia": "História", "Musical": "Musical", "Comedias para Ver ya": "Comédias para assistir agora", "Series de Crimen": "Séries de crime", "Drama en Series": "Séries de drama", "Acción en Series": "Séries de ação", "Sci-Fi en Series": "Séries de ficção científica", "Documentales en Series": "Séries documentais", "🎌 Anime": "🎌 Anime", "🇰🇷 K-Dramas": "🇰🇷 Doramas coreanos", "Cine Internacional": "Cinema internacional", "🇬🇧 Cine Británico": "🇬🇧 Cinema britânico", "🇪🇸 Cine en Español": "🇪🇸 Cinema em espanhol", "📼 Clásicos de los 90s": "📼 Clássicos dos anos 90", "🎞️ Cine de los 2000s": "🎞️ Filmes dos anos 2000", "🌟 Lo Mejor de los 80s": "🌟 O melhor dos anos 80", "Muy Bien Valoradas": "Muito bem avaliados", "Blockbusters": "Blockbusters", "Ganadoras de Oscar": "Vencedores do Oscar", "🇦🇷 Cine Argentino": "🇦🇷 Cinema argentino", "Apocalipsis Zombie": "Apocalipse zumbi", "🍿 Noche de Cine": "🍿 Noite de cinema", "Películas Adolescentes": "Filmes adolescentes", "Basadas en Hechos Reales": "Baseados em fatos reais", "Añadidas Recientemente": "Adicionados recentemente", "Para Toda la Familia": "Para toda a família", "Éxitos de Taquilla": "Sucessos de bilheteria", "Tendencias": "Tendências", "Próximos estrenos": "Próximos lançamentos", "Buscando algo para vos...": "Buscando algo para você...", "Clásicos": "Clássicos", "Personajes": "Personagens", "Hora de Aventura": "Hora de Aventura", "SPOILER": "SPOILER", "Iniciá sesión y elegí un perfil primero.": "Entre na sua conta e escolha um perfil primeiro.", "No se encontró contenido disponible para esta plataforma.": "Nenhum conteúdo disponível encontrado para esta plataforma.", "Películas/series vistas": "Filmes/séries assistidos", "Reseñas dejadas": "Resenhas feitas", "Tu plataforma de streaming favorita. Explora el catálogo completo y tus listas desde el menú lateral.": "Sua plataforma de streaming favorita. Explore o catálogo completo e suas listas pelo menu lateral.", "una película": "um filme", "vacío": "vazio", "¡Ya!": "Pronto!", "atrás": "voltar", "⏯️ Continuar Viendo": "⏯️ Continuar assistindo", "Ver": "Ver" }
+  };
+
+  /* Frases que se arman con datos en tiempo de ejecución (temporadas, resultados, "hace X min", etc.) */
+  var PATTERNS = {
+    en: [
+      [/^Temporada (\d+)$/, "Season $1"],
+      [/^Episodio (\d+)$/, "Episode $1"],
+      [/^Estreno: (.+)$/, "Release: $1"],
+      [/^¿Eliminar el perfil "(.+?)"\? Se borrarán sus favoritos y progreso\.$/, 'Delete the profile "$1"? Its favorites and progress will be erased.'],
+      [/^¿Borrar tu calificación de "(.+?)"\?$/, 'Delete your rating for "$1"?'],
+      [/^Resultados para "(.+)"$/, 'Results for "$1"'],
+      [/^Sin resultados para "(.+?)"\.?$/, 'No results for "$1".'],
+      [/^Porque viste (.+?) y (\d+) más$/, "Because you watched $1 and $2 more"],
+      [/^Porque viste (.+)$/, "Because you watched $1"],
+      [/^Volvé al (.+?) para empezar juntos\.$/, "Go back to $1 to start together."],
+      [/^También pueden entrar con el código (.+?)\.?$/, "They can also join with the code $1."],
+      [/^Probar otra versión \((\d+)\/(\d+)\)$/, "Try another version ($1/$2)"],
+      [/^hace (\d+) min$/, "$1 min ago"],
+      [/^hace (\d+) h$/, "$1 h ago"],
+      [/^hace (\d+) d$/, "$1 d ago"],
+      [/^(\d+) conectados?$/, "$1 online"],
+      [/^Filtrar por (.+)$/, "Filter by $1"],
+      [/^Mirá "(.+)" en Muzaflix!$/, 'Watch "$1" on Muzaflix!'],
+      [/^Mirá "(.+)" conmigo en Muzaflix\. Código de sala: (.+)$/, 'Watch "$1" with me on Muzaflix. Room code: $2'],
+      [/^¡Agregame en Muzaflix! Usá mi código (.+?) o tocá este link: (.+)$/, "Add me on Muzaflix! Use my code $1 or tap this link: $2"],
+      [/^¡Agregame en Muzaflix! Usá mi código (.+)$/, "Add me on Muzaflix! Use my code $1"],
+      [/^(\d{4}) · Serie$/, "$1 · Series"],
+      [/^con (★+.*)$/, "with $1"],
+      [/^(.+) se unió$/, "$1 joined"],
+      [/^(.+) salió$/, "$1 left"]
+    ],
+    pt: [
+      [/^Temporada (\d+)$/, "Temporada $1"],
+      [/^Episodio (\d+)$/, "Episódio $1"],
+      [/^Estreno: (.+)$/, "Estreia: $1"],
+      [/^¿Eliminar el perfil "(.+?)"\? Se borrarán sus favoritos y progreso\.$/, 'Excluir o perfil "$1"? Seus favoritos e progresso serão apagados.'],
+      [/^¿Borrar tu calificación de "(.+?)"\?$/, 'Apagar sua avaliação de "$1"?'],
+      [/^Resultados para "(.+)"$/, 'Resultados para "$1"'],
+      [/^Sin resultados para "(.+?)"\.?$/, 'Nenhum resultado para "$1".'],
+      [/^Porque viste (.+?) y (\d+) más$/, "Porque você assistiu $1 e mais $2"],
+      [/^Porque viste (.+)$/, "Porque você assistiu $1"],
+      [/^Volvé al (.+?) para empezar juntos\.$/, "Volte ao $1 para começar juntos."],
+      [/^También pueden entrar con el código (.+?)\.?$/, "Eles também podem entrar com o código $1."],
+      [/^Probar otra versión \((\d+)\/(\d+)\)$/, "Tentar outra versão ($1/$2)"],
+      [/^hace (\d+) min$/, "há $1 min"],
+      [/^hace (\d+) h$/, "há $1 h"],
+      [/^hace (\d+) d$/, "há $1 d"],
+      [/^(\d+) conectados?$/, "$1 conectados"],
+      [/^Filtrar por (.+)$/, "Filtrar por $1"],
+      [/^Mirá "(.+)" en Muzaflix!$/, 'Assista a "$1" na Muzaflix!'],
+      [/^Mirá "(.+)" conmigo en Muzaflix\. Código de sala: (.+)$/, 'Assista a "$1" comigo na Muzaflix. Código da sala: $2'],
+      [/^¡Agregame en Muzaflix! Usá mi código (.+?) o tocá este link: (.+)$/, "Me adicione na Muzaflix! Use meu código $1 ou toque neste link: $2"],
+      [/^¡Agregame en Muzaflix! Usá mi código (.+)$/, "Me adicione na Muzaflix! Use meu código $1"],
+      [/^(\d{4}) · Serie$/, "$1 · Série"],
+      [/^con (★+.*)$/, "com $1"],
+      [/^(.+) se unió$/, "$1 entrou"],
+      [/^(.+) salió$/, "$1 saiu"]
+    ]
+  };
+
+  /* Zonas con contenido de TMDb o datos escritos por el usuario: no se traducen */
+  var SKIP_SELECTOR = [
+    "#hero-title", "#hero-description",
+    "#modal-title", "#modal-overview",
+    "#tvc-title", "#tvc-sub", "#tvc-cname", "#tvc-cchar",
+    "#mbn-calificar-title", "#soc-codigo-name", "#header-profile-badge",
+    ".card-title", ".similar-card-title", ".soon-title",
+    ".cast-name", ".cast-role",
+    ".profile-card:not(.profile-card-add) .profile-name",
+    ".social-bubble-name", ".social-friend-name", ".mbn-calificar-comment-text",
+    "#pp-chat .pp-msg", ".ph-bub"
+  ].join(", ");
+  var ATTRS = ["placeholder", "title", "aria-label"];
+  var OBS_OPTS = { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS };
+
+  function lookupOne(text, lang) {
+    var d = DICT[lang];
+    if (d && Object.prototype.hasOwnProperty.call(d, text)) return d[text];
+    var ps = PATTERNS[lang] || [];
+    for (var i = 0; i < ps.length; i++) {
+      if (ps[i][0].test(text)) return text.replace(ps[i][0], ps[i][1]);
+    }
+    return text;
+  }
+
+  function lookup(text, lang) {
+    var out = lookupOne(text, lang);
+    if (out !== text) return out;
+    /* Etiquetas compuestas tipo "Netflix · Acción": se traduce cada parte */
+    if (text.indexOf(" · ") !== -1) {
+      var parts = text.split(" · "), any = false;
+      for (var i = 0; i < parts.length; i++) {
+        var t = lookupOne(parts[i], lang);
+        if (t !== parts[i]) { parts[i] = t; any = true; }
+      }
+      if (any) return parts.join(" · ");
+    }
+    return text;
+  }
+
+  /* Traduce un texto conservando los espacios de los extremos (importantes en nodos junto a <strong>, etc.) */
+  function translateString(raw) {
+    if (current === "es" || !raw) return raw;
+    var m = /^(\s*)([\s\S]*?)(\s*)$/.exec(raw);
+    if (!m) return raw;
+    var lead = m[1], body = m[2], trail = m[3];
+    if (!body) return raw;
+    var norm = body.replace(/\s+/g, " ");
+    if (!/[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/.test(norm)) return raw;
+    var out = lookup(norm, current);
+    if (out === norm) return raw;
+    return lead + out + trail;
+  }
+
+  function isSkipped(el, attrMode) {
+    if (!el || el.nodeType !== 1) return true;
+    var tag = el.tagName;
+    if (tag === "SCRIPT" || tag === "STYLE" || tag === "NOSCRIPT" || tag === "CODE" || tag === "PRE") return true;
+    if (!attrMode && tag === "TEXTAREA") return true;
+    try { if (el.closest("svg, [data-i18n-skip], [translate=\"no\"]")) return true; } catch (e) {}
+    try { if (el.closest(SKIP_SELECTOR)) return true; } catch (e) {}
+    return false;
+  }
+
+  function translateTextNode(node) {
+    if (current === "es" || !node || node.nodeType !== 3) return;
+    var val = node.nodeValue;
+    if (!val || !val.trim()) return;
+    var parent = node.parentNode;
+    if (!parent || isSkipped(parent, false)) return;
+    var out = translateString(val);
+    if (out !== val) node.nodeValue = out;
+  }
+
+  function translateAttributes(el) {
+    if (current === "es" || !el || el.nodeType !== 1) return;
+    if (isSkipped(el, true)) return;
+    for (var i = 0; i < ATTRS.length; i++) {
+      var a = ATTRS[i];
+      if (!el.hasAttribute(a)) continue;
+      var raw = el.getAttribute(a);
+      var out = translateString(raw);
+      if (out !== raw) el.setAttribute(a, out);
+    }
+  }
+
+  function translateSubtree(node) {
+    if (current === "es" || !node) return;
+    var t = node.nodeType;
+    if (t === 3) { translateTextNode(node); return; }
+    if (t !== 1 && t !== 9 && t !== 11) return;
+    if (t === 1) {
+      translateAttributes(node);
+      if (isSkipped(node, true)) return;
+    }
+    var els = [];
+    if (t === 1) {
+      if (node.matches && node.matches("[placeholder],[title],[aria-label]")) els.push(node);
+      var found = node.querySelectorAll("[placeholder],[title],[aria-label]");
+      for (var i = 0; i < found.length; i++) els.push(found[i]);
+    } else {
+      var all = node.querySelectorAll ? node.querySelectorAll("[placeholder],[title],[aria-label]") : [];
+      for (var k = 0; k < all.length; k++) els.push(all[k]);
+    }
+    for (var e = 0; e < els.length; e++) translateAttributes(els[e]);
+
+    var walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT, null);
+    var texts = [];
+    while (walker.nextNode()) texts.push(walker.currentNode);
+    for (var x = 0; x < texts.length; x++) translateTextNode(texts[x]);
+  }
+
+  function applyToDom() {
+    if (current === "es" || !document.body) return;
+    translateSubtree(document.body);
+  }
+
+  var observer = null;
+  function startObserver() {
+    if (current === "es" || observer || typeof MutationObserver === "undefined" || !document.documentElement) return;
+    observer = new MutationObserver(function (records) {
+      observer.disconnect();
+      try {
+        for (var i = 0; i < records.length; i++) {
+          var r = records[i];
+          if (r.type === "childList") {
+            for (var j = 0; j < r.addedNodes.length; j++) translateSubtree(r.addedNodes[j]);
+          } else if (r.type === "characterData") {
+            translateTextNode(r.target);
+          } else if (r.type === "attributes") {
+            translateAttributes(r.target);
+          }
+        }
+      } finally {
+        observer.observe(document.documentElement, OBS_OPTS);
+      }
+    });
+    observer.observe(document.documentElement, OBS_OPTS);
+  }
+
+  function boot() {
+    applyToDom();
+    startObserver();
+  }
+
+  /* Diálogos nativos (alert / confirm / prompt) y textos multilínea */
+  function translateDialogText(msg) {
+    if (current === "es" || typeof msg !== "string" || !msg) return msg;
+    if (msg.indexOf("\n") !== -1) {
+      return msg.split("\n").map(function (line) { return translateString(line); }).join("\n");
+    }
+    return translateString(msg);
+  }
+  function wrapDialogs() {
+    if (current === "es" || typeof window === "undefined") return;
+    ["alert", "confirm", "prompt"].forEach(function (name) {
+      var orig = window[name];
+      if (typeof orig !== "function" || orig.__mzI18nWrapped) return;
+      var wrapped = function (msg) {
+        var args = Array.prototype.slice.call(arguments);
+        try { args[0] = translateDialogText(msg); } catch (e) {}
+        return orig.apply(window, args);
+      };
+      wrapped.__mzI18nWrapped = true;
+      try { window[name] = wrapped; } catch (e) {}
+    });
+  }
+  wrapDialogs();
+
+  function setLanguage(code) {
+    if (!LANGS[code]) code = "es";
+    try { localStorage.setItem(KEY, code); } catch (e) {}
+    current = code;
+    var info = LANGS[code];
+    document.documentElement.lang = info.htmlLang;
+    document.documentElement.setAttribute("data-mz-lang", code);
+    /* Recargar es lo más limpio: toda la app (incluidos los títulos/sinopsis que ya se pidieron
+       a TMDb en el idioma anterior) vuelve a renderizarse en el idioma elegido. */
+    try { window.location.reload(); } catch (e) {}
+  }
+
+  var info = LANGS[current];
+  document.documentElement.lang = info.htmlLang;
+  document.documentElement.setAttribute("data-mz-lang", current);
+
+  window.MZ_I18N = {
+    lang: current,
+    languages: LANGS,
+    order: ORDER,
+    setLanguage: setLanguage,
+    tmdbLanguage: function () { return LANGS[current].tmdb; },
+    locale: function () { return LANGS[current].locale; },
+    imageLanguages: function () {
+      var short = LANGS[current].tmdb.split("-")[0];
+      return short === "en" ? "en,null" : short + ",en,null";
+    },
+    t: function (text) { return translateString(String(text == null ? "" : text)); },
+    translateDom: applyToDom
+  };
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
+})();
+</script>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Muzaflix">
@@ -2516,6 +2812,19 @@ border-right: 1px solid rgba(255,255,255,0.06);
       background:#fff; transition: transform .25s; }
     .cfg-switch.on { background: var(--accent); }
     .cfg-switch.on::after { transform: translateX(20px); background:#000; }
+    /* ─── IDIOMA: selector en Configuración ───────── */
+    #cfg-lang-grid { display: none; }
+    #cfg-lang-grid.open { display: grid; }
+    #cfg-lang-toggle[aria-expanded="true"] .cfg-chevron { transform: rotate(180deg); }
+    .cfg-lang-opt { -webkit-tap-highlight-color: transparent; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
+      padding:10px 6px; border-radius:12px; border:1px solid var(--border); background:rgba(255,255,255,0.03); color:var(--muted);
+      font-family:'DM Sans',sans-serif; cursor:pointer; transition: border-color .2s, background .2s, color .2s, transform .2s, box-shadow .2s; }
+    .cfg-lang-opt b { font-family:'Bebas Neue',sans-serif; font-size:1.15rem; font-weight:400; letter-spacing:2px; line-height:1; color:var(--text); }
+    .cfg-lang-opt span { font-size:0.78rem; line-height:1.2; }
+    .cfg-lang-opt:hover { transform: translateY(-1px); border-color: rgba(var(--accent-rgb),0.45); }
+    .cfg-lang-opt:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+    .cfg-lang-opt.active { border-color: var(--accent); background: rgba(var(--accent-rgb),0.12); color:#fff; box-shadow: 0 0 14px rgba(var(--accent-rgb),0.25); }
+    .cfg-lang-opt.active b { color: var(--accent); }
 
     /* ─── MODAL: color ambiental (según el póster) ─ */
     body.amb-on #modal {
@@ -3104,10 +3413,16 @@ function sound() {
             <span style="flex:1;font-family:'DM Sans',sans-serif;font-size:0.95rem;color:var(--text);">Color ambiental del modal<span style="display:block;font-size:0.74rem;color:var(--muted);margin-top:2px;">Tiñe el modal con el color del póster</span></span>
             <button id="cfg-ambient-toggle" class="cfg-switch on" role="switch" aria-checked="true" aria-label="Color ambiental del modal"></button>
           </div>
-          <div style="display:flex;align-items:center;gap:14px;padding:16px 18px;">
+          <!-- Idioma de la interfaz y del catálogo (se elige acá) -->
+          <div id="cfg-lang-toggle" role="button" tabindex="0" aria-expanded="false" aria-controls="cfg-lang-grid" style="display:flex;align-items:center;gap:14px;padding:16px 18px;cursor:pointer;-webkit-tap-highlight-color:transparent;">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-            <span style="flex:1;font-family:'DM Sans',sans-serif;font-size:0.95rem;color:var(--text);">Idioma</span>
-            <span style="font-size:0.8rem;color:var(--muted);font-family:'DM Sans',sans-serif;">Próximamente</span>
+            <span style="flex:1;font-family:'DM Sans',sans-serif;font-size:0.95rem;color:var(--text);">Idioma<span style="display:block;font-size:0.74rem;color:var(--muted);margin-top:2px;">Interfaz y catálogo</span></span>
+            <span id="cfg-lang-name" translate="no" style="font-size:0.8rem;color:var(--muted);font-family:'DM Sans',sans-serif;">Español</span><svg class="cfg-chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+          </div>
+          <div id="cfg-lang-grid" role="group" aria-label="Idioma" style="padding:14px 18px 16px;border-top:1px solid var(--border);grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;">
+            <button type="button" class="cfg-lang-opt" data-lang="es" translate="no" aria-pressed="false"><b>ES</b><span>Español</span></button>
+            <button type="button" class="cfg-lang-opt" data-lang="en" translate="no" aria-pressed="false"><b>EN</b><span>English</span></button>
+            <button type="button" class="cfg-lang-opt" data-lang="pt" translate="no" aria-pressed="false"><b>PT</b><span>Português</span></button>
           </div>
         </div>
 
@@ -3627,8 +3942,18 @@ function sound() {
     const _mzNativeFetch = window.fetch.bind(window);
     window.fetch = function(input, init) {
       try {
-        if (typeof input === 'string' && input.includes('api.themoviedb.org') && !input.includes('include_adult')) {
-          input += (input.includes('?') ? '&' : '?') + 'include_adult=false';
+        if (typeof input === 'string' && input.includes('api.themoviedb.org')) {
+          // Idioma de los metadatos según lo elegido en Configuración → Idioma.
+          // Las URLs de la app piden siempre es-MX (el idioma original); acá se cambia al elegido.
+          const _i18n = window.MZ_I18N;
+          if (_i18n && _i18n.lang !== 'es') {
+            const _lang = _i18n.tmdbLanguage();
+            input = input.replace(/([?&])language=es-MX(?=&|$)/g, '$1language=' + _lang);
+            input = input.replace(/([?&])include_image_language=es,en,null(?=&|$)/g, '$1include_image_language=' + _i18n.imageLanguages());
+          }
+          if (!input.includes('include_adult')) {
+            input += (input.includes('?') ? '&' : '?') + 'include_adult=false';
+          }
         }
       } catch {}
       return _mzNativeFetch(input, init).then(res => {
@@ -4773,6 +5098,37 @@ function attachLongPressToCarousel() {
       document.getElementById("cfg-ambient-toggle")?.addEventListener("click", () => mzxSetAmbient(!mzxAmbientEnabled(), true));
     })();
 
+    /* ─── IDIOMA: selector en Configuración ────────────────── */
+    (function mzxInitLanguage() {
+      const grid = document.getElementById("cfg-lang-grid");
+      const tg   = document.getElementById("cfg-lang-toggle");
+      const I18N = window.MZ_I18N;
+      const current = I18N ? I18N.lang : "es";
+      const mark = () => {
+        document.querySelectorAll(".cfg-lang-opt").forEach(b => {
+          const on = b.dataset.lang === current;
+          b.classList.toggle("active", on);
+          b.setAttribute("aria-pressed", on ? "true" : "false");
+        });
+        const nm = document.getElementById("cfg-lang-name");
+        if (nm && I18N) nm.textContent = I18N.languages[current].name;
+      };
+      mark();
+      const flip = () => {
+        if (!grid || !tg) return;
+        const open = grid.classList.toggle("open");
+        tg.setAttribute("aria-expanded", open ? "true" : "false");
+      };
+      tg?.addEventListener("click", flip);
+      tg?.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(); } });
+      document.querySelectorAll(".cfg-lang-opt").forEach(b => b.addEventListener("click", () => {
+        const code = b.dataset.lang;
+        if (!I18N || !code) return;
+        if (code === current) { flip(); return; }
+        I18N.setLanguage(code);   // guarda el idioma y recarga la app para aplicarlo en todo
+      }));
+    })();
+
     /* ─── TOAST ─── */
     window.mzxToast = function ({ title, body, actionLabel, onAction, ms = 7000 } = {}) {
       let box = document.getElementById("mzx-toast");
@@ -4816,7 +5172,7 @@ function attachLongPressToCarousel() {
       modal.classList.toggle("is-upcoming", !!ms);
       if (!ms) return;
       window._mzxUpTarget = ms;
-      const txt = new Intl.DateTimeFormat("es-AR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date(ms));
+      const txt = new Intl.DateTimeFormat(window.MZ_I18N?.locale?.() || "es-AR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date(ms));
       document.getElementById("up-date").textContent = "Estreno: " + txt.charAt(0).toUpperCase() + txt.slice(1);
       _mzxTickUpcoming();
       window._mzxUpTimer = setInterval(_mzxTickUpcoming, 1000);
@@ -5332,7 +5688,7 @@ nextEpMiniBtn?.addEventListener("click", goToNextEpisode);
       // Also update the browser URL bar so the user can copy it manually
       history.replaceState(null, "", hash);
       if (navigator.share) {
-        navigator.share({ title: `${title} — Muzaflix`, text: `Mirá "${title}" en Muzaflix!`, url: shareUrl }).catch(() => {});
+        navigator.share({ title: `${title} — Muzaflix`, text: (window.MZ_I18N ? window.MZ_I18N.t(`Mirá "${title}" en Muzaflix!`) : `Mirá "${title}" en Muzaflix!`), url: shareUrl }).catch(() => {});
       } else {
         navigator.clipboard?.writeText(shareUrl)
           .then(() => alert("¡Link copiado al portapapeles!"))
@@ -6818,7 +7174,7 @@ initProfiles();
 
         box.innerHTML = `<div class="section-title">Próximos estrenos</div><div class="carousel" id="mzx-soon-carousel"></div>`;
         const car = document.getElementById("mzx-soon-carousel");
-        const fmt = new Intl.DateTimeFormat("es-AR", { day: "numeric", month: "short" });
+        const fmt = new Intl.DateTimeFormat(window.MZ_I18N?.locale?.() || "es-AR", { day: "numeric", month: "short" });
         items.forEach(m => {
           const rel = _mzxReleaseMs(m._rel), title = m.title || m.name || "Sin título";
           const card = document.createElement("div");
@@ -7662,7 +8018,7 @@ switchProfileBtn?.addEventListener("click", (e) => {
           if (hr < 24) return `hace ${hr} h`;
           const d = Math.floor(hr / 24);
           if (d < 7) return `hace ${d} d`;
-          return new Date(ts).toLocaleDateString('es-AR', { day: 'numeric', month: 'short' });
+          return new Date(ts).toLocaleDateString(window.MZ_I18N?.locale?.() || 'es-AR', { day: 'numeric', month: 'short' });
         }
 
         function setSocialTab(which) {
@@ -8085,10 +8441,10 @@ switchProfileBtn?.addEventListener("click", (e) => {
           if (shareBtn) {
             shareBtn.onclick = async () => {
               const link = `${location.origin}${location.pathname}?addfriend=${encodeURIComponent(profile.socialCode)}`;
-              const shareText = `¡Agregame en Muzaflix! Usá mi código ${profile.socialCode} o tocá este link: ${link}`;
+              const shareText = (window.MZ_I18N ? window.MZ_I18N.t(`¡Agregame en Muzaflix! Usá mi código ${profile.socialCode} o tocá este link: ${link}`) : `¡Agregame en Muzaflix! Usá mi código ${profile.socialCode} o tocá este link: ${link}`);
               if (navigator.share) {
                 try {
-                  await navigator.share({ title: 'Muzaflix', text: `¡Agregame en Muzaflix! Usá mi código ${profile.socialCode}`, url: link });
+                  await navigator.share({ title: 'Muzaflix', text: (window.MZ_I18N ? window.MZ_I18N.t(`¡Agregame en Muzaflix! Usá mi código ${profile.socialCode}`) : `¡Agregame en Muzaflix! Usá mi código ${profile.socialCode}`), url: link });
                 } catch (e) { /* el usuario canceló el share, no hacer nada */ }
               } else if (navigator.clipboard) {
                 try {
@@ -9231,7 +9587,7 @@ switchProfileBtn?.addEventListener("click", (e) => {
       const link = inviteLink();
       const title = (currentItem && (currentItem.title || currentItem.name)) || 'una película';
       if (navigator.share) {
-        try { await navigator.share({ title: 'Muzaflix', text: 'Mirá "' + title + '" conmigo en Muzaflix. Código de sala: ' + party.code, url: link }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+        try { await navigator.share({ title: 'Muzaflix', text: (window.MZ_I18N ? window.MZ_I18N.t('Mirá "' + title + '" conmigo en Muzaflix. Código de sala: ' + party.code) : 'Mirá "' + title + '" conmigo en Muzaflix. Código de sala: ' + party.code), url: link }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
       }
       try { await navigator.clipboard.writeText(link); toast('Link copiado', 'También pueden entrar con el código ' + party.code + '.'); }
       catch (e) { prompt('Copiá este link:', link); }
@@ -9508,7 +9864,7 @@ switchProfileBtn?.addEventListener("click", (e) => {
           const token = await getToken(messaging, { vapidKey: MZX_VAPID_KEY, serviceWorkerRegistration: reg });
           if (!token) throw new Error("FCM no devolvió token");
           await saveToken(token, true);
-          try { await reg.showNotification("Notificaciones activadas", { body: "Te avisaremos de estrenos y de lo que sigues viendo.", tag: "mzx-welcome" }); } catch {}
+        try { await reg.showNotification(window.MZ_I18N ? window.MZ_I18N.t("Notificaciones activadas") : "Notificaciones activadas", { body: window.MZ_I18N ? window.MZ_I18N.t("Te avisaremos de estrenos y de lo que sigues viendo.") : "Te avisaremos de estrenos y de lo que sigues viendo.", tag: "mzx-welcome" }); } catch {}
           refreshUI();
           return true;
         } catch (e) {
@@ -10223,6 +10579,8 @@ switchProfileBtn?.addEventListener("click", (e) => {
   body.tv-mode #search-overlay-header, body.tv-mode #search-history-section, body.tv-mode #search-para-ti-section, body.tv-mode #search-overlay-results { max-width: none !important; margin: 0 !important; }
   #tvk-query { min-height: 64px; display: flex; align-items: center; margin-bottom: 22px; padding: 0 18px; border-radius: 12px; background: rgba(255,255,255,.08); font-size: 1.7rem; font-weight: 600; color: #fff; overflow: hidden; white-space: nowrap; }
   #tvk-text:empty::before { content: 'Buscar…'; opacity: .45; font-weight: 500; }
+  html[lang="en"] #tvk-text:empty::before { content: 'Search…'; }
+  html[lang="pt"] #tvk-text:empty::before { content: 'Buscar…'; }
   #tvk-query i { width: 2px; height: 1.9rem; background: var(--accent, #00ff66); margin-left: 3px; animation: tvk-blink 1s steps(1) infinite; }
   @keyframes tvk-blink { 50% { opacity: 0; } }
   .tvk-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
