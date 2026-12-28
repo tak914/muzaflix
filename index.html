@@ -2958,7 +2958,7 @@ border-right: 1px solid rgba(255,255,255,0.06);
   const block = e => { e.preventDefault(); e.stopImmediatePropagation(); };
   window.addEventListener('keydown', block, true);
 function sound() {
-  const R = 22050, d = new Float32Array(R * 4.5);
+  const R = window.MZ_LITE ? 11025 : 22050, d = new Float32Array(R * 4.5);   // Tizen: mitad de muestras, se genera antes
   // fn(t) da la frecuencia en cada instante
   const tone = (at, dur, vol, fn, env) => {
     let ph = 0;
@@ -3015,6 +3015,11 @@ function sound() {
 @keyframes mzx-flash { 0% { opacity: .18; } 100% { opacity: 0; } }
 @keyframes mzx-aura { 0% { opacity: 0; transform: scale(.4); } 25% { opacity: 1; } 100% { opacity: .35; transform: scale(1.15); } }
 @keyframes mzx-out { to { opacity: 0; visibility: hidden; } }
+${window.MZ_LITE ? `#mzx-intro .aura, #mzx-intro .flash, #mzx-intro .word span::after { display: none; }
+#mzx-intro .line, #mzx-intro .word { will-change: transform, opacity; }
+#mzx-intro .word { animation: mzx-hit .6s 1.2s ease-out forwards; }
+@keyframes mzx-line { 0% { opacity: 0; transform: scaleX(0); } 40% { opacity: 1; } 88% { opacity: 1; } 100% { opacity: 0; transform: scaleX(1); } }
+@keyframes mzx-hit { from { opacity: 0; transform: scale(1.25); } to { opacity: 1; transform: scale(1); } }` : ''}
 </style><div class="aura"></div><div class="line"></div><div class="word">` +
       [...'MUZAFLIX'].map((c, i) => `<span data-c="${c}" style="--d:${1.9 + i * .08}s;color:rgb(${a.map((v, k) => Math.round(v + (b[k] - v) * i / 7))})">${c}</span>`).join('') +
       '</div><div class="flash"></div>';
