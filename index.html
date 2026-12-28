@@ -4744,6 +4744,7 @@ function attachLongPressToCarousel() {
         </div>
         <div class="play-btn"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div>
       `;
+      card._mzItem = m;
       card.addEventListener("click", () => openModal(m));
       return card;
     }
@@ -7360,7 +7361,7 @@ switchProfileBtn?.addEventListener("click", (e) => {
         const cwContainer = document.getElementById('muzaflix-cw-container');
         cwContainer.innerHTML = `
           <div class="section-title" style="padding: 20px 0 10px 0;">⏯️ Continuar Viendo</div>
-          <div class="muzaflix-cw-carousel" id="cw-carousel-list"></div>
+          <div class="carousel" id="cw-carousel-list"></div>
         `;
         
         const listContainer = document.getElementById('cw-carousel-list');
@@ -11103,7 +11104,8 @@ switchProfileBtn?.addEventListener("click", (e) => {
     const root = sbOpen() ? sidebarEl : (overlayRoot() || document);
     const out = [];
     root.querySelectorAll(SEL).forEach(el => {
-      if (bar.contains(el) || el.disabled || el.type === 'hidden' || el.id === 'muzaflix-menu-toggle') return;   // el menú se abre con ← directo, sin pasar por el ☰
+      if (backdrop.contains(el) && !backdrop.classList.contains('open')) return;   // ficha cerrada: nada de adentro recibe foco
+      if (el.closest('#tv-nav') || bar.contains(el) || el.disabled || el.type === 'hidden' || el.id === 'muzaflix-menu-toggle') return;   // el menú se abre con ← directo, sin pasar por el ☰
       const r0 = el.getBoundingClientRect();
       if (r0.bottom < -innerHeight * 0.6 || r0.top > innerHeight * 1.6) return;   // muy lejos en vertical: ni se mide (rápido)
       const cs = getComputedStyle(el);
@@ -11120,10 +11122,20 @@ switchProfileBtn?.addEventListener("click", (e) => {
     });
     return out;
   }
+  const firma = el => el.querySelector('img')?.getAttribute('src') || el.getAttribute('data-k') || el.id || (el.textContent || '').trim().slice(0, 60);
+  function revive(el) {                           // si la fila se volvió a dibujar, busca el elemento equivalente
+    if (!el) return null;
+    if (el.isConnected) return el;
+    const k = el._mzKey, box = k && document.getElementById(k.box);
+    if (!box) return null;
+    const all = [...box.querySelectorAll(SEL)];
+    return all.find(x => firma(x) === k.sig) || all[Math.min(k.i, all.length - 1)] || null;
+  }
   function focusEl(el) {
     if (!el.matches('a[href], button, input, select, textarea, [tabindex]')) el.setAttribute('tabindex', '-1');
     el.focus({ preventScroll: true });
     if (el.closest && el.closest('#hero-featured')) { try { window.scrollTo(0, 0); } catch (e) {} return; }   // botones del hero: la página sube por completo
+    if (window.mzTVExpand && window.mzTVExpand(el)) return;   // carátula que se ensancha: maneja su propio desplazamiento
     try { el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'auto' }); } catch (e) {}
   }
   function navDefault() {                        // primer elemento al que mandar el foco en esta pantalla
@@ -11137,10 +11149,45 @@ switchProfileBtn?.addEventListener("click", (e) => {
   }
   const searchOv0 = () => document.getElementById('search-overlay');
   function navMove(dir) {
-    const list = cands(); if (!list.length) return false;
-    const cur = document.activeElement;
+    const top = document.getElementById('tv-nav'), cur = document.activeElement;
+    if (top && top.contains(cur) && !sbOpen()) {      // barra superior
+      const tabs = [...top.querySelectorAll('button')], i = tabs.indexOf(cur);
+      if (dir === 'ArrowLeft' && i === 0) return false;
+      if (dir === 'ArrowLeft') tabs[i - 1].focus();
+      if (dir === 'ArrowRight' && tabs[i + 1]) tabs[i + 1].focus();
+      if (dir === 'ArrowDown') { cur.blur(); navDefault(); }
+      return true;
+    }
+    const list = cands();
+    if (dir === 'ArrowUp' && top && !sbOpen() && top.dataset.on === '1') {   // no queda nada arriba: va a la barra
+      const y = cur && cur !== document.body ? cur.getBoundingClientRect().top : 0;
+      if (!list.some(c => c.el !== cur && c.r.bottom <= y + 5)) {
+        window.scrollTo(0, 0); top.querySelector('.active').focus(); return true;
+      }
+    }
+    if (!list.length) return false;
+    const ring = cur && cur.parentElement;           // filas del inicio: cola circular
+    if ((dir === 'ArrowLeft' || dir === 'ArrowRight') && !sbOpen() && !overlayRoot() && ring && ring.matches('#main-content .carousel') && cur.matches('.card, .card-more')) {
+      if (!ring._mzFirst || ring._mzFirst.parentElement !== ring) { ring._mzFirst = ring.firstElementChild; ring._mzLooped = false; }
+      const right = dir === 'ArrowRight';
+      if (ring.id === 'cw-carousel-list') {            // sin vuelta: en la última, → no hace nada
+        const sib = right ? cur.nextElementSibling : cur.previousElementSibling;
+        if (!sib) return right;                        // en la primera, ← abre el menú
+        focusEl(sib); return true;
+      }
+      if (!right && cur === ring._mzFirst && !ring._mzLooped) return false;   // primer título sin haber dado la vuelta: ← abre el menú
+      const next = right ? (cur.nextElementSibling || ring.firstElementChild) : (cur.previousElementSibling || ring.lastElementChild);
+      if (next === ring._mzFirst && right) ring._mzLooped = true;
+      focusEl(next);
+      return true;
+    }
     const from = list.find(c => c.el === cur) || list.find(c => c.el.contains(cur) && cur !== document.body);
-    if (!from) { navDefault(); return true; }
+    if (!from) {
+      let prev = null;
+      for (let i = focusLog.length - 1; i >= 0 && !prev; i--) { const el = revive(focusLog[i]); if (el && list.some(c => c.el === el)) prev = el; }
+      if (prev) focusEl(prev); else navDefault();
+      return true;
+    }
     const a = from.r, ax = a.left + a.width / 2, ay = a.top + a.height / 2;
     let best = null, bs = Infinity;
     for (const c of list) {
@@ -11166,7 +11213,7 @@ switchProfileBtn?.addEventListener("click", (e) => {
       }
     }
     if (best && (dir === 'ArrowUp' || dir === 'ArrowDown')) {        // al entrar a otra fila, volver a la última tarjeta que tenía el foco
-      const sc = hScroller(best.el), m = sc && sc._mzLast;
+      const sc = hScroller(best.el), m = sc && revive(sc._mzLast);
       if (m && m !== best.el && m.isConnected && hScroller(from.el) !== sc) { const c = list.find(x => x.el === m); if (c) best = c; }
     }
     if (best) { focusEl(best.el); return true; }
@@ -11181,6 +11228,15 @@ switchProfileBtn?.addEventListener("click", (e) => {
     if (cv && cv.classList.contains('open') && typeof closeCatalogView === 'function') { closeCatalogView(); return true; }
     const root = overlayRoot();
     if (root) {
+      const visible = id => { const b = document.getElementById(id); return b && b.offsetParent !== null ? b : null; };
+      const propio = {
+        'mbn-milista-screen': ['mbn-calificar-cancel', 'mbn-milista-back-desktop'],
+        'mbn-explorar-screen': ['mbn-explorar-back-desktop'],
+        'mbn-social-screen': ['soc-lock-close-desktop', 'mbn-social-back-desktop'],
+        'mbn-ajustes-screen': ['mbn-ajustes-close']
+      }[root.id];
+      const btn = propio && propio.map(visible).find(Boolean);
+      if (btn) { btn.click(); return true; }
       const x = root.querySelector('[aria-label*="errar" i], [class*="close" i], [id*="close" i], [id*="cancel" i], [class*="cancel" i]');
       if (x) { x.click(); return true; }
       history.back(); return true;
@@ -11238,9 +11294,11 @@ switchProfileBtn?.addEventListener("click", (e) => {
     const t = e.target; if (!t || t === document.body || bar.contains(t)) return;
     const i = focusLog.indexOf(t); if (i >= 0) focusLog.splice(i, 1);
     focusLog.push(t); if (focusLog.length > 40) focusLog.shift();
+    const box = t.parentElement && t.parentElement.closest('[id]');
+    if (box) t._mzKey = { box: box.id, sig: firma(t), i: [...box.querySelectorAll(SEL)].indexOf(t) };
     const sc = hScroller(t); if (sc) sc._mzLast = t;                // último elemento de cada carrusel
   }, true);
-  const lastFocusOutside = (box) => { for (let i = focusLog.length - 1; i >= 0; i--) { const el = focusLog[i]; if (el.isConnected && !box.contains(el)) return el; } return null; };
+  const lastFocusOutside = (box) => { for (let i = focusLog.length - 1; i >= 0; i--) { const el = focusLog[i]; if (!box.contains(el)) return el; } return null; };
   function watchOverlay(el, isOpen, onOpen) {
     if (!el) return;
     let was = isOpen(), saved = null;
@@ -11251,8 +11309,9 @@ switchProfileBtn?.addEventListener("click", (e) => {
         saved = (ae && ae !== document.body && !el.contains(ae) && !bar.contains(ae)) ? ae : lastFocusOutside(el);
         if (onOpen) onOpen();
       } else {
-        const t = saved; saved = null;
+        const old = saved; saved = null;
         setTimeout(() => {
+          const t = revive(old);
           const root = overlayRoot();
           if (t && t.isConnected && (!root || root.contains(t) || sbOpen())) focusEl(t); else if (!root || sbOpen()) navDefault();
         }, 90);
@@ -11261,6 +11320,10 @@ switchProfileBtn?.addEventListener("click", (e) => {
   }
   watchOverlay(backdrop, () => backdrop.classList.contains('open'));
   watchOverlay(sidebarEl, sbOpen);
+  ['mbn-explorar-screen', 'mbn-milista-screen', 'mbn-social-screen', 'mbn-ajustes-screen'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) watchOverlay(el, () => el.style.display !== 'none', () => setTimeout(navDefault, 200));
+  });
   watchOverlay(document.getElementById('catalog-view'), () => document.getElementById('catalog-view').classList.contains('open'));
 
   // ── Buscador: teclado en pantalla estilo Netflix ──
@@ -11699,6 +11762,249 @@ if (isTV) {
   btn.onclick = start;
   document.getElementById('fav-btn')?.after(btn);
 }
+</script>
+<style>
+  body.tv-mode .carousel.tv-open { scroll-snap-type: none; }
+  body.tv-mode .carousel.tv-open::after { content: ''; flex: 0 0 70vw; }
+  body.tv-mode #cw-carousel-list.tv-open::after { display: none; }
+  body.tv-mode #cw-carousel-list { scroll-snap-type: none; padding-left: 56px; padding-right: 56px; }
+  body.tv-mode .card.tv-wide, body.tv-mode .card.tv-wide:focus, body.tv-mode .card.tv-wide:hover {
+    flex: 0 0 calc(var(--card-w) * 2.667); width: calc(var(--card-w) * 2.667); height: calc(var(--card-w) * 1.5);
+    aspect-ratio: auto; transform: none !important; animation: none; }
+  body.tv-mode #main-content .carousel { align-items: flex-start; }
+  body.tv-mode #main-content .carousel > .card, body.tv-mode #main-content .carousel > .card-more {
+    height: calc(var(--card-w) * 1.5); aspect-ratio: auto; }   /* alto fijo: solo cambia el ancho */
+  body.tv-mode .carousel > .card > img:not(.tv-back):not(.tv-logo) { width: var(--card-w); margin: 0 auto; }
+  body.tv-mode .carousel > .card > img.tv-back { position: absolute; top: 0; left: 50%; z-index: 1; max-width: none;
+    width: calc(var(--card-w) * 2.667); height: 100%; transform: translateX(-50%); }
+  .card.tv-wide .card-overlay { z-index: 2; background: linear-gradient(transparent 55%, rgba(0,0,0,.85)); }
+  .card.tv-wide .card-title { font: 400 2rem/1 'Bebas Neue', sans-serif; letter-spacing: 1px; }
+  .card.tv-wide .card-meta, .card.tv-wide .play-btn { display: none; }
+  /* animación y acabado (más específico que las reglas que apagan efectos en TV) */
+  html.tv-mode body.tv-mode .carousel > .card { animation: none;
+    transition: flex-basis .32s cubic-bezier(.22,1,.36,1), width .32s cubic-bezier(.22,1,.36,1), box-shadow .32s, opacity .25s !important; }
+  html.tv-mode body.tv-mode .carousel.tv-open > .card:not(.tv-wide) { opacity: .6; }
+  html.tv-mode body.tv-mode .carousel > .card.tv-wide { outline: 3px solid #fff !important; outline-offset: 3px; border-color: transparent;
+    box-shadow: 0 18px 44px rgba(0,0,0,.75), 0 0 36px rgba(var(--accent-rgb),.22) !important; }
+  html.tv-mode body.tv-mode .card .tv-back { animation: tvArt .32s ease-out both !important; }
+  html.tv-mode body.tv-mode .card.tv-wide .card-title { animation: tvArt .32s ease-out both !important; text-shadow: 0 2px 14px rgba(0,0,0,.9); }
+  @keyframes tvArt { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes tvOut { from { opacity: 1; } to { opacity: 0; } }
+  html.tv-mode body.tv-mode .card .tv-back.tv-out { animation: tvOut .32s ease-in-out both !important; }
+  html.tv-mode body.tv-mode .carousel > .card-more { transition: flex-basis .32s cubic-bezier(.22,1,.36,1), width .32s cubic-bezier(.22,1,.36,1) !important; }
+  html.tv-mode body.tv-mode .carousel > .card-more.tv-wide { flex: 0 0 calc(var(--card-w) * 2.667); width: calc(var(--card-w) * 2.667);
+    transform: none !important; outline: 3px solid #fff !important; outline-offset: 3px; border-color: transparent; color: #fff; }
+  html.tv-mode body.tv-mode .card-more.tv-wide svg { width: 44px; height: 44px; }
+  html.tv-mode body.tv-mode .card-more.tv-wide span { font-size: 1.4rem; }
+  body.tv-mode #main-content .section-title .see-more-btn { display: none !important; }
+  body.tv-mode #main-content .carousel { scrollbar-width: none !important; }
+  body.tv-mode #main-content .carousel::-webkit-scrollbar { display: none !important; }
+  .tv-info { min-height: 112px; }
+  .card .tv-logo { position: absolute; left: 24px; bottom: 20px; z-index: 3; width: auto !important; height: auto !important; max-width: 46%; max-height: 38%;
+    object-fit: contain; pointer-events: none; filter: drop-shadow(0 3px 12px rgba(0,0,0,.85)); }
+  .card.tv-has-logo .card-title, .card.tv-wait .card-title { visibility: hidden; }
+  .tv-info { padding: 0 56px; max-width: calc(var(--card-w) * 2.667 + 112px); }
+  .tv-info b { display: block; font-size: .85rem; font-weight: 500; color: #fff; margin-bottom: 8px; }
+  .tv-info p { font-size: 1.05rem; line-height: 1.5; color: #f2f2f2; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+</style>
+<script>
+/* TV: la carátula enfocada se convierte en imagen horizontal, con la info debajo de la fila */
+(function () {
+  if (!document.documentElement.classList.contains('tv-mode')) return;
+  let open = null, raf = 0;
+  function glide(row, card) {
+    cancelAnimationFrame(raf);
+    const step = card.offsetHeight / 1.5 + (parseFloat(getComputedStyle(row).columnGap) || 0);
+    const at = () => [...row.children].indexOf(card);
+    if (row.children.length >= 8 && row.id !== 'cw-carousel-list') {                  // filas cortas no rotan: solo vuelve el foco al inicio
+      if (!row._mzFirst || row._mzFirst.parentElement !== row) { row._mzFirst = row.firstElementChild; row._mzLooped = false; }
+      const want = card === row._mzFirst && !row._mzLooped ? 0 : 1;   // una carátula asoma a la izquierda
+      let x = row.scrollLeft;
+      while (at() > want) { row.append(row.firstElementChild); x -= step; }
+      while (at() < want) { row.prepend(row.lastElementChild); x += step; }
+      row.scrollLeft = x;
+    }
+    const x0 = row.scrollLeft;
+    let x1 = at() * step;
+    if (row.id === 'cw-carousel-list') {             // no pasa del final: la última se abre contra el borde derecho
+      const css = getComputedStyle(row), w = card.offsetHeight / 1.5, pl = parseFloat(css.paddingLeft) || 0;
+      const total = pl + (parseFloat(css.paddingRight) || 0) + row.children.length * step - (parseFloat(css.columnGap) || 0) + w * (2.667 - 1);
+      x1 = Math.max(0, Math.min(x1, total - row.clientWidth));
+      if (open && open.card === card) {              // la info queda debajo de la tarjeta abierta
+        const left = pl + at() * step - x1;
+        open.info.style.marginLeft = Math.max(0, Math.min(left - 56, innerWidth - open.info.offsetWidth)) + 'px';
+      }
+    }   // posición con las demás ya cerradas
+    const r = card.getBoundingClientRect(), y0 = scrollY, y1 = y0 + r.top + r.height / 2 - innerHeight / 2;
+    const t0 = performance.now();
+    (function frame(now) {
+      const p = Math.min(1, Math.max(0, (now - t0) / 320)), k = 1 - Math.pow(1 - p, 3);
+      row.scrollLeft = x0 + (x1 - x0) * k;
+      window.scrollTo(0, y0 + (y1 - y0) * k);
+      if (p < 1) raf = requestAnimationFrame(frame);
+    })(t0);
+  }
+  function collapse() {
+    if (!open) return;
+    const { card, row, info, img } = open; open = null;
+    card.classList.remove('tv-wide'); row.classList.remove('tv-open');
+    info.remove();
+    card.classList.remove('tv-has-logo', 'tv-wait');
+    card.querySelectorAll('.tv-logo').forEach(x => { x.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' }).onfinish = () => x.remove(); });
+    if (img) { img.classList.add('tv-out'); setTimeout(() => img.remove(), 340); }
+  }
+  window.mzTVExpand = function (card) {
+    const m = card && card._mzItem, row = card && card.parentElement;
+    if (card && card.matches('.card-more') && row.matches('#main-content .carousel')) {
+      if (open && open.card === card) { glide(row, card); return true; }
+      collapse();
+      const info = document.createElement('div'); info.className = 'tv-info';
+      const p = document.createElement('p'); p.textContent = 'Mirá todos los títulos de esta categoría.'; info.append(p);
+      row.after(info);
+      card.classList.add('tv-wide'); row.classList.add('tv-open');
+      open = { card, row, info, img: null };
+      glide(row, card);
+      return true;
+    }
+    if (!m || !row.classList.contains('carousel') || !card.closest('#main-content')) { collapse(); return false; }
+    if (open && open.card === card) { glide(row, card); return true; }
+    collapse();
+    card.querySelectorAll('.tv-back').forEach(x => x.remove());   // si volvés rápido a la misma tarjeta
+    let img = null;
+    if (m.backdrop_path) {
+      img = document.createElement('img'); img.className = 'tv-back'; img.alt = '';
+      img.src = 'https://image.tmdb.org/t/p/w780' + m.backdrop_path;
+      card.appendChild(img);
+    }
+    const info = document.createElement('div'); info.className = 'tv-info';
+    const meta = document.createElement('b'), text = document.createElement('p');
+    meta.textContent = [(m.release_date || m.first_air_date || '').slice(0, 4), m.vote_average ? '★ ' + m.vote_average.toFixed(1) : '', m._type === 'tv' ? 'Serie' : 'Película'].filter(Boolean).join(' • ');
+    text.textContent = m.overview || 'Sin sinopsis disponible.';
+    text.setAttribute('translate', 'no');
+    info.append(meta, text);
+    row.after(info);
+    card.classList.add('tv-wide'); row.classList.add('tv-open');
+    open = { card, row, info, img };
+    glide(row, card);
+    card.querySelectorAll('.tv-logo').forEach(x => x.remove());
+    card.classList.add('tv-wait');
+    setTimeout(() => card.classList.remove('tv-wait'), 1500);   // conexión lenta: aparece el título
+    clearTimeout(wait); wait = setTimeout(() => extras(m, card, meta), 180);   // no pide datos al pasar rápido
+    return true;
+  };
+  let wait = null;
+  const cache = new Map();
+  function details(type, id) {
+    const key = type + id;
+    if (!cache.has(key)) cache.set(key, fetch(`${API_BASE}/${type}/${id}?api_key=${API_KEY}&language=es-MX&append_to_response=images,${type === 'tv' ? 'content_ratings' : 'release_dates'}&include_image_language=es,en,null`)
+      .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .catch(() => { cache.delete(key); return null; }));
+    return cache.get(key);
+  }
+  async function extras(m, card, meta) {
+    const type = m._type === 'tv' || (!m._type && m.first_air_date) ? 'tv' : 'movie';
+    const d = await details(type, m.id);
+    if (!open || open.card !== card) return;
+    if (!d) { card.classList.remove('tv-wait'); return; }
+    const list = (type === 'tv' ? d.content_ratings : d.release_dates)?.results || [];
+    const cert = ['AR', 'US'].map(c => {
+      const r = list.find(x => x.iso_3166_1 === c);
+      return type === 'tv' ? r?.rating : r?.release_dates?.find(x => x.certification)?.certification;
+    }).find(Boolean);
+    const n = d.number_of_seasons, min = d.runtime;
+    const length = type === 'tv' ? (n ? n + (n > 1 ? ' temporadas' : ' temporada') : '')
+      : (min ? (min >= 60 ? Math.floor(min / 60) + ' h ' : '') + (min % 60) + ' min' : '');
+    meta.textContent = [(d.genres || []).slice(0, 2).map(g => g.name).join(', '),
+      (d.release_date || d.first_air_date || '').slice(0, 4), length, cert,
+      d.vote_average ? '★ ' + d.vote_average.toFixed(1) : ''].filter(Boolean).join('  •  ');
+    const logos = d.images?.logos || [];
+    const logo = ['es', 'en', null].map(l => logos.find(x => x.iso_639_1 === l && !x.file_path.endsWith('.svg'))).find(Boolean);
+    if (!logo) { card.classList.remove('tv-wait'); return; }   // sin logo: queda el título en texto
+    const img = new Image();
+    img.className = 'tv-logo'; img.alt = m.title || m.name || '';
+    img.onload = () => {
+      if (!open || open.card !== card || card.querySelector('.tv-logo')) return;
+      card.appendChild(img); card.classList.add('tv-has-logo');
+      img.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 500, delay: 80, easing: 'ease-out', fill: 'backwards' });
+    };
+    img.onerror = () => card.classList.remove('tv-wait');
+    img.src = 'https://image.tmdb.org/t/p/w500' + logo.file_path;
+  }
+
+  /* carátulas que aparecen con fundido */
+  document.addEventListener('load', e => {
+    const t = e.target;
+    if (t.tagName === 'IMG' && !t.classList.contains('tv-back') && t.closest('.card')) t.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 450, easing: 'ease-out' });
+  }, true);
+  document.addEventListener('focusin', e => { if (open && e.target !== open.card) collapse(); });
+})();
+</script>
+<style>
+  body.tv-mode header > * { visibility: hidden; }
+  html.tv-mode body.tv-mode header::after { display: none !important; }
+  html.tv-mode body.tv-mode header { height: 80px; margin-bottom: -44px !important; pointer-events: none; }
+  html.tv-mode body.tv-mode header { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+  html.tv-mode body.tv-mode #muzaflix-menu-toggle { visibility: hidden !important; }
+  #tv-nav { position: fixed; top: 0; left: 0; right: 0; height: 220px; padding-top: 14px; box-sizing: border-box; pointer-events: none; z-index: 1600; display: flex; align-items: flex-start; justify-content: center; background: linear-gradient(to bottom, var(--bg) 0, var(--bg) 40px, rgba(var(--bg-rgb),.92) 64px, rgba(var(--bg-rgb),.7) 100px, rgba(var(--bg-rgb),.4) 140px, rgba(var(--bg-rgb),.15) 180px, transparent); }
+  #tv-nav .pill { pointer-events: auto; }
+  #tv-nav[data-on="0"] { visibility: hidden; }
+  #tv-nav .logo { position: absolute; left: 48px; top: 18px; margin: 0; }
+  #tv-nav .pill { position: relative; display: flex; gap: 4px; padding: 5px; border-radius: 999px; background: rgba(28,30,33,.92);
+    border: 1px solid rgba(255,255,255,.1); box-shadow: 0 8px 30px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.06); }
+  #tv-nav i { position: absolute; top: 5px; bottom: 5px; left: 0; width: 0; border-radius: 999px; background: rgba(255,255,255,.16); }
+  html.tv-mode body.tv-mode #tv-nav i { transition: transform .35s cubic-bezier(.32,.72,0,1), width .35s cubic-bezier(.32,.72,0,1) !important; }
+  #tv-nav button { position: relative; z-index: 1; font: 600 .95rem 'DM Sans', sans-serif; color: #fff; background: none; border: 0; border-radius: 999px; padding: 9px 22px; }
+  #tv-nav button.active { color: var(--accent); }
+  #tv-nav [data-k="buscar"] svg { display: block; width: 20px; height: 20px; margin: -1px 0; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+  #tv-nav [data-k="perfil"] { padding: 3px; }
+  #tv-nav [data-k="perfil"] img { display: block; width: 32px; height: 32px; border-radius: 50%; object-fit: cover; }
+  #tv-nav button:focus { background: #fff; color: #000; outline: none !important; }
+  body.tv-mode #catalog-view, body.tv-mode #mbn-explorar-screen, body.tv-mode #mbn-milista-screen { padding-top: 68px !important; }
+  body.tv-mode #catalog-view-header { top: 0 !important; }
+</style>
+<script>
+/* TV: barra superior de secciones */
+(function () {
+  if (!document.documentElement.classList.contains('tv-mode')) return;
+  const $ = id => document.getElementById(id);
+  const shown = id => { const e = $(id); return !!e && getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden'; };
+  let catalog = 'series';
+  const nav = document.createElement('nav'); nav.id = 'tv-nav'; nav.dataset.on = '0';
+  const items = [['buscar', '<svg viewBox="0 0 24 24" aria-label="Buscar"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>'], ['inicio', 'Inicio'], ['series', 'Series'], ['peliculas', 'Películas'], ['milista', 'Mi Lista'], ['explorar', 'Explorar'], ['perfil', '👤']];
+  nav.innerHTML = '<div class="logo" translate="no">Muza<span>flix</span></div><div class="pill"><i></i>' + items.map(([k, t]) => `<button data-k="${k}">${t}</button>`).join('') + '</div>';
+  document.body.appendChild(nav);
+  function goHome() {
+    if ($('catalog-view').classList.contains('open')) closeCatalogView();
+    ['milista', 'explorar'].forEach(x => { if (shown('mbn-' + x + '-screen')) $('mbn-' + x + '-back-desktop').click(); });
+  }
+  nav.addEventListener('click', e => {
+    const k = e.target.closest('button')?.dataset.k; if (!k) return;
+    if (k === 'perfil') return $('muzaflix-menu-toggle').click();
+    if (k === 'buscar') return $('search-open-btn').click();
+    goHome();
+    if (k === 'series') { catalog = k; openCatalogView('Series', '/tv/popular', 'tv', ''); }
+    if (k === 'peliculas') { catalog = k; openCatalogView('Películas', '/movie/popular', 'movie', ''); }
+    if (k === 'milista' || k === 'explorar') $('muzaflix-nav-' + k).click();
+    if (k === 'inicio') window.scrollTo(0, 0);
+    sync();
+  });
+  function sync() {
+    const src = document.querySelector('#header-profile-badge img')?.getAttribute('src');
+    const me = nav.querySelector('[data-k="perfil"]');
+    if (src && me.dataset.src !== src) {
+      const img = new Image(); img.src = src; img.alt = 'Perfil';
+      me.dataset.src = src; me.replaceChildren(img);
+    }
+    const blocked = $('modal-backdrop')?.classList.contains('open') || ['search-overlay', 'profile-screen', 'mbn-social-screen', 'mbn-ajustes-screen'].some(shown);
+    const section = $('catalog-view').classList.contains('open') ? catalog : shown('mbn-milista-screen') ? 'milista' : shown('mbn-explorar-screen') ? 'explorar' : 'inicio';
+    nav.dataset.on = blocked ? '0' : '1';
+    nav.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.k === section));
+    const on = nav.querySelector('button.active'), mark = nav.querySelector('i');
+    if (on) { mark.style.width = on.offsetWidth + 'px'; mark.style.transform = `translateX(${on.offsetLeft}px)`; }
+  }
+  setInterval(sync, 250);
+  addEventListener('scroll', sync, { passive: true });
+})();
 </script>
 </body>
 </html>
