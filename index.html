@@ -6613,19 +6613,31 @@ function renderProfiles() {
 
 /* ── Mostrar badge del perfil activo en el header ── */
 function updateHeaderProfileBadge(profile) {
-  let badge = document.getElementById("header-profile-badge");
-  if (!badge) {var _installBtn$parentNod;
+  var badge = document.getElementById("header-profile-badge");
+  if (!badge) {
+    var _installBtn$parentNod;
     badge = document.createElement("div");
     badge.id = "header-profile-badge";
     badge.style.cssText = `display:flex;align-items:center;gap:8px;cursor:pointer;padding:4px 10px;border-radius:8px;border:1px solid var(--border);background:rgba(var(--accent-rgb),0.04);transition:background 0.2s;`;
-    badge.title = "Cambiar perfil";
-    badge.onclick = () => {profileScreen.style.display = "flex";};
+    badge.title = "Configuración";
+    badge.setAttribute("role", "button");
+    badge.tabIndex = 0;
+    badge.onkeydown = e => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        badge.click();
+      }
+    };
+    badge.onclick = () => {
+      var _window$openAjustes, _window;
+      return (_window$openAjustes = (_window = window).openAjustes) === null || _window$openAjustes === void 0 ? void 0 : _window$openAjustes.call(_window);
+    };
     // Insertar antes del botón de instalar
-    const installBtn = document.getElementById("pwa-install-btn");
+    var installBtn = document.getElementById("pwa-install-btn");
     installBtn === null || installBtn === void 0 || (_installBtn$parentNod = installBtn.parentNode) === null || _installBtn$parentNod === void 0 || _installBtn$parentNod.insertBefore(badge, installBtn);
   }
-  const avatarUrl = profile ? profile.avatar || getAvatarUrl("bottts", profile.name, "#2980b9") : "";
-  const name = profile ? profile.name : "";
+  var avatarUrl = profile ? profile.avatar || getAvatarUrl("bottts", profile.name, "#2980b9") : "";
+  var name = profile ? profile.name : "";
   badge.innerHTML = `
     <img src="${avatarUrl}" style="width:28px;height:28px;border-radius:6px;object-fit:cover;border:1px solid rgba(var(--accent-rgb),0.3);" alt="${name}"/>
     <span style="font-size:0.8rem;color:var(--text);max-width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${name}</span>
@@ -7533,34 +7545,32 @@ switchProfileBtn === null || switchProfileBtn === void 0 ? void 0 : switchProfil
 
   // Función global para abrir ajustes como modal (mobile y desktop)
   window.openAjustes = function () {
-    const screen = document.getElementById('mbn-ajustes-screen');
-    const modal = document.getElementById('mbn-ajustes-modal');
-    if (!screen || !modal) return;
-    // Asegurarse que la pantalla de perfiles esté visible detrás
-    const profileScreen = document.getElementById('profile-screen');
-    if (profileScreen) profileScreen.style.display = 'flex';
-    // Forzar display flex via style (supera el inline style="display:none" y el !important del CSS desktop)
-    screen.style.setProperty('display', 'flex', 'important');
-    screen.classList.add('muzaflix-force-show');
-    modal.style.transform = 'translateY(100%)';
-    requestAnimationFrame(() => {modal.style.transform = 'translateY(0)';});
-    document.body.style.overflow = 'hidden';
-  };
-
-  window.closeAjustes = function () {
-    const screen = document.getElementById('mbn-ajustes-screen');
-    const modal = document.getElementById('mbn-ajustes-modal');
-    if (!screen || !modal) return;
-    modal.style.transform = 'translateY(100%)';
-    setTimeout(() => {
-      screen.classList.remove('muzaflix-force-show');
-      screen.style.removeProperty('display');
-    }, 340);
-    document.body.style.overflow = '';
-    // Siempre volver a la pantalla de perfiles al cerrar
-    const profileScreen = document.getElementById('profile-screen');
-    if (profileScreen) profileScreen.style.display = 'flex';
-  };
+  var screen = document.getElementById('mbn-ajustes-screen');
+  var modal = document.getElementById('mbn-ajustes-modal');
+  if (!screen || !modal) return;
+  // Se abre encima de lo que haya: al cerrar se vuelve al mismo lugar
+  if (screen.classList.contains('muzaflix-force-show')) return;
+  screen._prevOverflow = document.body.style.overflow;
+  // Forzar display flex via style (supera el inline style="display:none" y el !important del CSS desktop)
+  screen.style.setProperty('display', 'flex', 'important');
+  screen.classList.add('muzaflix-force-show');
+  modal.style.transform = 'translateY(100%)';
+  requestAnimationFrame(() => {
+    modal.style.transform = 'translateY(0)';
+  });
+  document.body.style.overflow = 'hidden';
+};
+window.closeAjustes = function () {
+  var screen = document.getElementById('mbn-ajustes-screen');
+  var modal = document.getElementById('mbn-ajustes-modal');
+  if (!screen || !modal) return;
+  modal.style.transform = 'translateY(100%)';
+  setTimeout(() => {
+    screen.classList.remove('muzaflix-force-show');
+    screen.style.display = 'none';
+  }, 340);
+  document.body.style.overflow = screen._prevOverflow || '';
+};
 
   // Cerrar con botón X o click en overlay
   (_document$getElementB = document.getElementById('mbn-ajustes-close')) === null || _document$getElementB === void 0 || _document$getElementB.addEventListener('click', window.closeAjustes);
@@ -10475,7 +10485,17 @@ function renderAuthBtn(user) {
       if (profileScreen) profileScreen.style.display = 'none';
       if (typeof window.openAjustes === 'function') window.openAjustes();
     });
-  } else {
+  {
+  var foto = el.firstElementChild; // tocar la foto también abre Configuración
+  if (foto && foto.id !== 'mzx-settings-btn') {
+    foto.style.cursor = 'pointer';
+    foto.addEventListener('click', () => {
+      var _window$openAjustes, _window;
+      return (_window$openAjustes = (_window = window).openAjustes) === null || _window$openAjustes === void 0 ? void 0 : _window$openAjustes.call(_window);
+    });
+  }
+}
+      } else {
     el.innerHTML = `
           <a href="muzaflix-inicio.html"
             style="border:1.5px solid var(--accent);background:rgba(var(--accent-rgb),0.07);color:var(--accent);
@@ -11329,9 +11349,17 @@ onAuthStateChanged(auth, async (user) => {
       if (typing && (k === 'ArrowLeft' || k === 'ArrowRight' || isOk && ae.tagName !== 'SELECT')) return; // dejar escribir
       if (k === 'ArrowUp' || k === 'ArrowDown' || k === 'ArrowLeft' || k === 'ArrowRight') {
         e.preventDefault();e.stopPropagation();
+        // Configuración: → desde una sección entra a su contenido (la opción activa o la primera)
+        var cfgTab = k === 'ArrowRight' && document.activeElement && document.activeElement.classList.contains('cfgx-item') && document.activeElement.classList.contains('active');
+        var cfgPane = cfgTab && document.querySelector('.cfgx-pane.active');
+        var cfgFirst = cfgPane && (cfgPane.querySelector('.cfg-lang-opt.active, .cfg-swatch.active') || Array.prototype.filter.call(cfgPane.querySelectorAll('button, [tabindex], a[href], input'), function (e) { return e.getClientRects().length > 0; })[0]);
+        if (cfgFirst) { cfgFirst.focus(); return; }
         const moved = navMove(k);
-        if (!moved && k === 'ArrowLeft' && !sbOpen() && !overlayRoot()) openSidebar(); // ya estás en el borde izquierdo: abre el menú
-        else if (!moved && k === 'ArrowRight' && sbOpen()) closeSidebarTV(); // en el menú, → lo cierra
+
+  var _document$querySelect, _document$querySelect2;
+  if (!moved && k === 'ArrowLeft' && (_document$querySelect = document.querySelector('.cfgx-main')) !== null && _document$querySelect !== void 0 && _document$querySelect.contains(document.activeElement)) (_document$querySelect2 = document.querySelector('.cfgx-item.active')) === null || _document$querySelect2 === void 0 || _document$querySelect2.focus();
+
+        if (!moved && k === 'ArrowRight' && sbOpen()) closeSidebarTV(); // en el menú, → lo cierra
         return;
       }
       if (isOk && ae && ae !== document.body) {e.preventDefault();e.stopPropagation();ae.click();}
@@ -12082,7 +12110,7 @@ if (isTV) {
   }
   nav.addEventListener('click', (e) => {var _e$target$closest;
     const k = (_e$target$closest = e.target.closest('button')) === null || _e$target$closest === void 0 ? void 0 : _e$target$closest.dataset.k;if (!k) return;
-    if (k === 'perfil') return $('muzaflix-menu-toggle').click();
+    if (k === 'perfil') return window.openAjustes();
     if (k === 'buscar') return $('search-open-btn').click();
     goHome();
     if (k === 'series' || k === 'peliculas') showSection(k);
@@ -12108,5 +12136,472 @@ if (isTV) {
   if (!window.MZ_LITE) addEventListener('scroll', sync, { passive: true });else
   nav.addEventListener('focusin', sync);
 })();</script>
+<style>
+/* ═══ Configuración a pantalla completa (todos los modos) ═══ */
+#mbn-ajustes-screen { background: var(--bg) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; align-items: stretch !important; }
+#mbn-ajustes-modal { max-width: none !important; max-height: none !important; height: 100%; border: 0 !important; border-radius: 0 !important; background: var(--bg) !important; display: flex; flex-direction: column; overflow: hidden !important; }
+#mbn-ajustes-modal > :first-child { flex: none; background: var(--bg) !important; padding: max(14px, env(safe-area-inset-top)) 20px 12px !important; }
+.cfgx { flex: 1; min-height: 0; display: flex; font-family: 'DM Sans', sans-serif; }
+.cfgx-nav { width: 300px; flex: none; display: flex; flex-direction: column; gap: 6px; padding: 20px 16px; overflow-y: auto; background: var(--surface); border-right: 1px solid var(--border); }
+.cfgx-me { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; color: var(--text); font-size: 1.05rem; font-weight: 700; }
+.cfgx-me img { width: 52px; height: 52px; border-radius: 12px; object-fit: cover; }
+.cfgx-item { display: block; width: 100%; text-align: left; padding: 13px 16px; border: 0; border-radius: 10px; background: none; color: var(--text); font: 500 .95rem 'DM Sans', sans-serif; cursor: pointer; }
+.cfgx-item:hover { background: rgba(255,255,255,.07); }
+.cfgx-item.active { background: rgba(var(--accent-rgb),.14); color: var(--accent); }
+.cfgx-nav #cfg-signout-section { margin-top: auto; }
+.cfgx-nav #cfg-signout-section > :first-child { display: none; }
+.cfgx-main { flex: 1; min-width: 0; overflow-y: auto; padding: 28px 32px 48px; padding: 28px clamp(16px, 4vw, 56px) 48px; }
+.cfgx-pane { display: none; max-width: 720px; }
+.cfgx-pane.active { display: block; }
+.cfgx-pane h3 { margin: 0 0 16px; color: #fff; font-size: 1.3rem; }
+.cfgx-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+#mbn-ajustes-screen #cfg-theme-toggle, #mbn-ajustes-screen #cfg-lang-toggle { display: none !important; }
+#mbn-ajustes-screen #cfg-theme-grid { display: flex; }
+#mbn-ajustes-screen #cfg-lang-grid { display: grid; border-top: 0 !important; padding: 0 !important; }
+body.tv-mode .cfgx-nav { width: 340px; }
+body.tv-mode #mbn-ajustes-modal > :first-child { padding: 18px 28px 14px !important; }
+body.tv-mode #mbn-ajustes-close { width: 52px !important; height: 52px !important; }
+/* secciones */
+.cfgx-pane p { margin: 0; color: var(--muted); font-size: .9rem; line-height: 1.6; }
+.cfgx-pane h4 { margin: 24px 0 10px; color: var(--muted); font-size: .75rem; letter-spacing: 1.5px; text-transform: uppercase; }
+.cfgx-box { padding: 20px; }
+.cfgx-hero { display: flex; align-items: center; gap: 20px; }
+.cfgx-hero img { width: 104px; height: 104px; border-radius: 18px; object-fit: cover; border: 2px solid rgba(var(--accent-rgb),.5); }
+.cfgx-hero b { display: block; color: #fff; font-size: 1.6rem; margin-bottom: 4px; }
+.cfgx-code { display: block; margin: 8px 0 12px; font: 400 2.4rem 'Bebas Neue', sans-serif; letter-spacing: 6px; color: var(--accent); }
+.cfgx-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.cfgx-btn { padding: 11px 20px; border-radius: 10px; border: 1px solid var(--glass-border); background: rgba(255,255,255,.05); color: var(--text); font: 600 .9rem 'DM Sans', sans-serif; cursor: pointer; }
+.cfgx-btn.main { background: var(--accent); border-color: var(--accent); color: #000; }
+#mbn-ajustes-screen #cfg-theme-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; padding: 0 !important; border: 0 !important; }
+#cfg-theme-grid .cfg-swatch { width: auto; height: auto; padding: 8px; border-radius: 14px; border: 2px solid var(--border); background: var(--surface); box-shadow: none; text-align: left; cursor: pointer; }
+#cfg-theme-grid .cfg-swatch.active { border-color: var(--accent); box-shadow: 0 0 18px rgba(var(--accent-rgb),.3); }
+#cfg-theme-grid .cfg-swatch { display: block; }
+#cfg-theme-grid .cfg-swatch > span { width: auto; border-radius: 9px; }
+#cfg-theme-grid .cfg-swatch > .cfgx-prev { display: flex; height: 92px; }
+#cfg-theme-grid .cfg-swatch > .cfgx-name { display: flex; height: auto; border-radius: 0; }
+.cfgx-prev { display: flex; flex-direction: column; gap: 6px; height: 92px; padding: 9px; box-sizing: border-box; border-radius: 9px; background: var(--p-bg); }
+#cfg-theme-grid .cfgx-prev > span { display: block; width: auto; height: auto; border-radius: 4px; }
+#cfg-theme-grid .cfgx-prev .t { width: 45%; height: 6px; background: var(--p-ac); }
+#cfg-theme-grid .cfgx-prev .h { flex: 1; background: linear-gradient(120deg, var(--p-su), var(--p-ac)); opacity: .55; }
+#cfg-theme-grid .cfgx-prev .c { display: flex; gap: 5px; height: 24px; }
+.cfgx-prev .c i { flex: 1; border-radius: 4px; background: var(--p-su); border: 1px solid rgba(255,255,255,.08); }
+.cfgx-name { display: flex; justify-content: space-between; padding: 9px 4px 2px; color: var(--text); font: 600 .9rem 'DM Sans', sans-serif; }
+.cfg-swatch.active .cfgx-name::after { content: '✓'; color: var(--accent); }
+.cfgx-about { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-top: 12px; }
+.cfgx-about .cfgx-card { padding: 16px 18px; }
+.cfgx-about b { display: block; color: #fff; margin-bottom: 6px; }
+.cfgx-logo { font: 400 3rem 'Bebas Neue', sans-serif; letter-spacing: 4px; color: #fff; }
+.cfgx-logo span { color: var(--accent); }
+.cfgx-pane a { color: var(--accent); }
+/* PC y TV: modal centrado */
+@media (min-width: 769px) {
+  #mbn-ajustes-screen { background: rgba(0,0,0,.72) !important; backdrop-filter: blur(10px) !important; -webkit-backdrop-filter: blur(10px) !important; align-items: center !important; justify-content: center !important; }
+  #mbn-ajustes-modal { width: min(980px, 92vw) !important; height: min(660px, 86vh) !important; border: 1px solid var(--glass-border) !important; border-radius: 22px !important; box-shadow: 0 30px 80px rgba(0,0,0,.65); }
+  .cfgx-nav { width: 250px; }
+  .cfgx-main { padding: 24px 32px 36px; }
+}
+html.tv-mode #mbn-ajustes-screen { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+html.tv-mode #mbn-ajustes-modal { width: min(1120px, 90vw) !important; height: 86vh !important; }
+html.tv-mode .cfgx-nav { width: 290px; }
+/* Celular: hoja desde abajo, todo en una lista */
+@media (max-width: 768px) {
+  html:not(.tv-mode) #mbn-ajustes-screen { background: rgba(var(--bg-rgb),.7) !important; backdrop-filter: blur(10px) !important; align-items: flex-end !important; }
+  html:not(.tv-mode) #mbn-ajustes-modal { max-width: 480px !important; height: auto; max-height: 90dvh !important; margin: 0 auto; background: var(--surface) !important; border: 1px solid var(--glass-border) !important; border-radius: 20px 20px 0 0 !important; }
+  html:not(.tv-mode) #mbn-ajustes-modal > :first-child { background: var(--surface) !important; padding: 16px 16px 12px !important; }
+  html:not(.tv-mode) .cfgx { display: block; overflow-y: auto; scrollbar-width: none; padding: 8px 16px 28px; }
+  html:not(.tv-mode) .cfgx-nav, html:not(.tv-mode) .cfgx-main { display: contents; }
+  html:not(.tv-mode) .cfgx-me, html:not(.tv-mode) .cfgx-item { display: none; }
+  html:not(.tv-mode) .cfgx-pane { display: block; }
+  html:not(.tv-mode) .cfgx-pane h3, html:not(.tv-mode) .cfgx-pane h4 { margin: 16px 0 8px; padding: 0 4px; color: var(--muted); font-size: .7rem; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; }
+  html:not(.tv-mode) .cfgx-pane h4 { display: none; }
+  html:not(.tv-mode) .cfgx-langs { border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+  html:not(.tv-mode) #mbn-ajustes-screen #cfg-lang-grid.open { padding: 14px !important; border-top: 1px solid var(--border) !important; }
+  html:not(.tv-mode) .cfgx-card { background: var(--surface); }
+  html:not(.tv-mode) .cfgx-box { padding: 16px; }
+  html:not(.tv-mode) .cfgx-hero { gap: 14px; }
+  html:not(.tv-mode) .cfgx-hero img { width: 64px; height: 64px; border-radius: 14px; }
+  html:not(.tv-mode) .cfgx-hero b { font-size: 1.15rem; }
+  html:not(.tv-mode) .cfgx-hero .cfgx-row { margin-top: 8px; gap: 8px; }
+  html:not(.tv-mode) .cfgx-hero .cfgx-btn { padding: 8px 12px; font-size: .8rem; }
+  html:not(.tv-mode) .cfgx-code { font-size: 1.8rem; }
+  html:not(.tv-mode) .cfgx-code-title { display: block !important; }
+  html:not(.tv-mode) #mbn-ajustes-screen #cfg-theme-toggle { display: flex !important; }
+  html:not(.tv-mode) #mbn-ajustes-screen #cfg-lang-toggle { display: flex !important; }
+  html:not(.tv-mode) #mbn-ajustes-screen #cfg-theme-grid:not(.open), html:not(.tv-mode) #mbn-ajustes-screen #cfg-lang-grid:not(.open) { display: none; }
+  html:not(.tv-mode) #mbn-ajustes-screen #cfg-theme-grid.open { display: flex; flex-wrap: wrap; gap: 12px 14px; padding: 16px 18px !important; border-bottom: 1px solid var(--border) !important; }
+  html:not(.tv-mode) #cfg-theme-grid .cfg-swatch { width: 62px; padding: 0; border: 0; background: none; box-shadow: none; }
+  html:not(.tv-mode) #cfg-theme-grid .cfg-swatch > .cfgx-prev { width: 42px; height: 42px; margin: 0 auto; padding: 3px; border-radius: 50%; border: 2px solid var(--border); background: none; }
+  html:not(.tv-mode) #cfg-theme-grid .cfg-swatch.active > .cfgx-prev { border-color: var(--p-ac); }
+  html:not(.tv-mode) .cfgx-prev > span { display: none !important; }
+  html:not(.tv-mode) .cfgx-prev::before { content: ''; flex: 1; border-radius: 50%; background: linear-gradient(135deg, var(--p-ac) 50%, var(--p-su) 50%); }
+  html:not(.tv-mode) #cfg-theme-grid .cfg-swatch > .cfgx-name { justify-content: center; padding: 5px 0 0; font-size: .66rem; font-weight: 400; color: var(--muted); }
+  html:not(.tv-mode) .cfg-swatch.active .cfgx-name::after { content: none; }
+}
+</style>
+<script>
+if (!Element.prototype.replaceWith) Element.prototype.replaceWith = function (n) { this.parentNode.replaceChild(n, this); };
+function _slicedToArray(e, i) { return _iterableToArrayLimit(e, i) || _unsupportedIterableToArray(e, i) || _nonIterableRest(); }
+function _nonIterableRest() { throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method."); }
+function _unsupportedIterableToArray(t, e) { if (t) { if ("string" == typeof t) return _arrayLikeToArray(t, e); var o = {}.toString.call(t).slice(8, -1); return "Object" === o && t.constructor && (o = t.constructor.name), "Map" === o || "Set" === o ? Array.from(t) : "Arguments" === o || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(o) ? _arrayLikeToArray(t, e) : void 0; } }
+function _arrayLikeToArray(r, a) { (null == a || a > r.length) && (a = r.length); for (var e = 0, n = Array(a); e < a; e++) n[e] = r[e]; return n; }
+function _iterableToArrayLimit(r, l) { var t = null == r ? null : "undefined" != typeof Symbol && r[Symbol.iterator] || r["@@iterator"]; if (Array.isArray(r) && (null == t || t === ("undefined" != typeof Symbol && [][Symbol.iterator]) || t === []["@@iterator"])) return r; if (null != t) { var e, n, i, a, o = [], u = !0, f = !1; try { if (i = (t = t.call(r)).next, 0 === l) { if (Object(t) !== t) return; u = !1; } else for (; !(u = (e = i.call(t)).done) && (o.push(e.value), o.length !== l); u = !0); } catch (r) { f = !0, n = r; } finally { try { if (!u && null != (a = t.return) && (a = a.call(t), Object(a) !== a)) return; } finally { if (f) throw n; } } return o; } }
+function _regenerator() { /*! regenerator-runtime -- Copyright (c) 2014-present, Facebook, Inc. -- license (MIT): https://github.com/babel/babel/blob/main/packages/babel-helpers/LICENSE */ var r, e, o = "function" == typeof Symbol ? Symbol : {}, n = o.iterator || "@@iterator", a = o.toStringTag || "@@toStringTag"; function i(o, n, a, i) { var u = n && n.prototype instanceof Generator ? n : Generator, f = Object.create(u.prototype); return _regeneratorDefine2(f, "_invoke", function (t, o, n) { var a, i, u, f = 0, p = n || [], y = !1, G = { p: 0, n: 0, v: r, a: l, f: l.bind(r, 4), d: function d(t, e) { return a = t, i = 0, u = r, G.n = e, c; } }; function l(t, o) { for (i = t, u = o, e = 0; !y && f && !n && e < p.length; e++) { var n, a = p[e], l = G.p, F = a[2]; t > 3 ? (n = F === o) && (u = a[(i = a[4]) ? 5 : (i = 3, 3)], a[4] = a[5] = r) : a[0] <= l && ((n = t < 2 && l < a[1]) ? (i = 0, G.v = o, G.n = a[1]) : l < F && (n = t < 3 || a[0] > o || o > F) && (a[4] = t, a[5] = o, G.n = F, i = 0)); } if (n || t > 1) return c; throw y = !0, o; } return function (n, p, F) { if (f > 1) throw TypeError("Generator is already running"); for (y && 1 === p && l(p, F), i = p, u = F; (e = i < 2 ? r : u) || !y;) { a || (i ? (i > 1 && (G.n = i < 3 ? -1 : u), l(i, u)) : G.v = u); try { if (f = 2, a) { if (i || (n = "next"), e = a[n]) { if (!(e = e.call(a, u))) throw TypeError("iterator result is not an object"); if (!e.done) return e; u = e.value, i < 2 && (i = 0); } else 1 === i && (e = a.return) && e.call(a), i < 2 && (u = TypeError("The iterator does not provide a '" + n + "' method"), i = 1); a = r; } else if ((e = (y = G.n < 0) ? u : t.call(o, G)) !== c) break; } catch (t) { a = r, i = 1, u = t; } finally { f = 1; } } return { value: e, done: y }; }; }(o, a, i), !0), f; } var c = {}; function Generator() {} function GeneratorFunction() {} function GeneratorFunctionPrototype() {} e = Object.getPrototypeOf; var u = [][n] ? e(e([][n]())) : (_regeneratorDefine2(e = {}, n, function () { return this; }), e), f = GeneratorFunctionPrototype.prototype = Generator.prototype = Object.create(u); function p(r) { return Object.setPrototypeOf ? Object.setPrototypeOf(r, GeneratorFunctionPrototype) : (r.__proto__ = GeneratorFunctionPrototype, _regeneratorDefine2(r, a, "GeneratorFunction")), r.prototype = Object.create(f), r; } return GeneratorFunction.prototype = GeneratorFunctionPrototype, _regeneratorDefine2(f, "constructor", GeneratorFunctionPrototype), _regeneratorDefine2(GeneratorFunctionPrototype, "constructor", GeneratorFunction), GeneratorFunction.displayName = "GeneratorFunction", _regeneratorDefine2(GeneratorFunctionPrototype, a, "GeneratorFunction"), _regeneratorDefine2(f), _regeneratorDefine2(f, a, "Generator"), _regeneratorDefine2(f, n, function () { return this; }), _regeneratorDefine2(f, "toString", function () { return "[object Generator]"; }), (_regenerator = function _regenerator() { return { w: i, m: p }; })(); }
+function _regeneratorDefine2(e, r, n, t) { var i = Object.defineProperty; try { i({}, "", {}); } catch (e) { i = 0; } _regeneratorDefine2 = function _regeneratorDefine(e, r, n, t) { function o(r, n) { _regeneratorDefine2(e, r, function (e) { return this._invoke(r, n, e); }); } r ? i ? i(e, r, { value: n, enumerable: !t, configurable: !t, writable: !t }) : e[r] = n : (o("next", 0), o("throw", 1), o("return", 2)); }, _regeneratorDefine2(e, r, n, t); }
+function asyncGeneratorStep(n, t, e, r, o, a, c) { try { var i = n[a](c), u = i.value; } catch (n) { return void e(n); } i.done ? t(u) : Promise.resolve(u).then(r, o); }
+function _asyncToGenerator(n) { return function () { var t = this, e = arguments; return new Promise(function (r, o) { var a = n.apply(t, e); function _next(n) { asyncGeneratorStep(a, r, o, _next, _throw, "next", n); } function _throw(n) { asyncGeneratorStep(a, r, o, _next, _throw, "throw", n); } _next(void 0); }); }; }
+/* Configuración: Mi perfil, Apariencia, Datos y Acerca de */
+(function (_$) {
+  var $ = id => document.getElementById(id);
+  var screen = $('mbn-ajustes-screen'),
+    modal = $('mbn-ajustes-modal');
+  if (!screen || !modal) return;
+  var old = modal.children[1];
+  var tv = document.documentElement.classList.contains('tv-mode');
+  var lang = window.MZ_I18N ? window.MZ_I18N.lang : 'es';
+  var D = {
+    en: ['My profile', 'Edit profile', 'Switch profile', 'Friend code', 'Share it so your friends can find you on Muzaflix.', 'Copy code', 'Share', 'Copied ✓', 'Theme', 'Language', 'Continue Watching', 'Saved titles:', 'Removes every title from the row. My List is not affected.', 'Your streaming guide for movies and shows.', 'Version', 'Profiles', 'Each person has their own list, progress and avatar.', 'My List and Continue Watching', 'Save titles for later and pick up where you left off.', 'Social and Watch together', 'Add friends with your code, see their activity and watch at the same time with chat.', 'On your TV', 'Use the arrows to move, OK to choose and Back to return.', 'Credits', 'This product uses the TMDb API but is not endorsed or certified by TMDb.', 'Legal notice', 'Muzaflix does not store or host multimedia content or video files on its servers.', 'This device', 'Mode', 'Computer', 'Phone'],
+    pt: ['Meu perfil', 'Editar perfil', 'Trocar perfil', 'Código de amigo', 'Compartilhe para que seus amigos te encontrem no Muzaflix.', 'Copiar código', 'Compartilhar', 'Copiado ✓', 'Tema', 'Idioma', 'Continuar assistindo', 'Títulos salvos:', 'Remove todos os títulos da fileira. Minha Lista não muda.', 'Seu guia de streaming de filmes e séries.', 'Versão', 'Perfis', 'Cada pessoa tem sua lista, seu progresso e seu avatar.', 'Minha Lista e Continuar assistindo', 'Guarde títulos para depois e retome de onde parou.', 'Social e Assistir em grupo', 'Adicione amigos com seu código, veja a atividade deles e assistam juntos com chat.', 'Na TV', 'Use as setas para mover, OK para escolher e Voltar para retornar.', 'Créditos', 'Este produto usa a API do TMDb, mas não é endossado nem certificado pelo TMDb.', 'Aviso legal', 'O Muzaflix não armazena nem hospeda conteúdo multimídia ou arquivos de vídeo em seus servidores.', 'Este dispositivo', 'Modo', 'Computador', 'Celular']
+  };
+  var ES = ['Mi perfil', 'Editar perfil', 'Cambiar perfil', 'Código de amigo', 'Compartilo para que tus amigos te encuentren en Muzaflix.', 'Copiar código', 'Compartir', 'Copiado ✓', 'Tema', 'Idioma', 'Continuar viendo', 'Títulos guardados:', 'Quita todos los títulos de la fila. Mi Lista no se toca.', 'Tu guía de streaming de películas y series.', 'Versión', 'Perfiles', 'Cada persona tiene su lista, su progreso y su avatar.', 'Mi Lista y Continuar viendo', 'Guardá títulos para después y retomá donde quedaste.', 'Social y Ver en grupo', 'Sumá amigos con tu código, mirá su actividad y vean algo a la vez, con chat.', 'En la tele', 'Usá las flechas para moverte, OK para elegir y Atrás para volver.', 'Créditos', 'Este producto usa la API de TMDb, pero no está avalado ni certificado por TMDb.', 'Aviso legal', 'Muzaflix no almacena ni aloja contenido multimedia o archivos de video en sus servidores.', 'Este dispositivo', 'Modo', 'Computadora', 'Celular'];
+  var t = k => (D[lang] || ES)[ES.indexOf(k)] || k;
+  var el = (tag, cls, text) => {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text) e.textContent = text;
+    return e;
+  };
+  var btn = (label, fn, cls) => {
+    var b = el('button', 'cfgx-btn' + (cls ? ' ' + cls : ''), label);
+    b.type = 'button';
+    b.addEventListener('click', fn);
+    return b;
+  };
+  var card = function card() {
+    var c = el('div', 'cfgx-card');
+    c.append(...arguments);
+    return c;
+  };
+  var wrap = el('div', 'cfgx'),
+    nav = el('nav', 'cfgx-nav'),
+    main = el('div', 'cfgx-main');
+  wrap.setAttribute('translate', 'no'); // estos textos ya salen traducidos
+  var me = el('div', 'cfgx-me'),
+    img = el('img'),
+    name = el('span');
+  img.alt = '';
+  me.append(img, name);
+  nav.append(me);
+  var item = (label, fn) => {
+    var b = el('button', 'cfgx-item', label);
+    b.type = 'button';
+    b.addEventListener('click', fn);
+    nav.append(b);
+    return b;
+  };
+  var leave = fn => () => {
+    window.closeAjustes();
+    setTimeout(fn, 360);
+  };
+  var panes = [];
+  function section(label) {
+    var pane = el('section', 'cfgx-pane');
+    for (var _len = arguments.length, nodes = new Array(_len > 1 ? _len - 1 : 0), _key = 1; _key < _len; _key++) {
+      nodes[_key - 1] = arguments[_key];
+    }
+    pane.append(el('h3', '', label), ...nodes);
+    main.append(pane);
+    var show = () => {
+      panes.forEach(p => {
+        p.pane.classList.toggle('active', p.pane === pane);
+        p.tab.classList.toggle('active', p.pane === pane);
+      });
+    };
+    var tab = item(label, show);
+    if (tv) tab.addEventListener('focus', e => {
+      var act = panes.find(p => p.tab.classList.contains('active'));
+      if (act && act.tab !== tab && main.contains(e.relatedTarget)) return act.tab.focus(); // ← desde el contenido vuelve a su sección
+      show();
+    });
+    panes.push({
+      pane,
+      tab,
+      show
+    });
+  }
+
+  /* ── Mi perfil ── */
+  var activo = () => {
+    var all = getProfiles(),
+      n = localStorage.getItem('muzaflix_current_profile') || sessionStorage.getItem('muzaflix_current_profile');
+    var i = all.findIndex(p => p.name === n);
+    return {
+      all,
+      i,
+      p: all[i]
+    };
+  };
+  var volver = false; // para regresar a Configuración al salir del editor
+  var hero = el('div', 'cfgx-box cfgx-hero'),
+    big = el('img'),
+    who = el('div'),
+    nick = el('b'),
+    actions = el('div', 'cfgx-row');
+  big.alt = '';
+  var editBtn = btn(t('Editar perfil'), () => {
+    var _activo = activo(),
+      i = _activo.i;
+    if (i < 0) return;
+    volver = true;
+    window.closeAjustes();
+    setTimeout(() => openProfileEdit(i), 360);
+  }, 'main');
+  actions.append(editBtn, btn(t('Cambiar perfil'), leave(() => {
+    var _window$mzTVFocusProf, _window;
+    $('profile-screen').style.display = 'flex';
+    (_window$mzTVFocusProf = (_window = window).mzTVFocusProfile) === null || _window$mzTVFocusProf === void 0 || _window$mzTVFocusProf.call(_window);
+  })));
+  who.append(nick, actions);
+  hero.append(big, who);
+  var codeBox = el('div', 'cfgx-box'),
+    code = el('span', 'cfgx-code'),
+    codeRow = el('div', 'cfgx-row');
+  var flash = (b, label) => {
+    b.textContent = t('Copiado ✓');
+    setTimeout(() => {
+      b.textContent = label;
+    }, 1500);
+  };
+  var copy = btn(t('Copiar código'), () => {
+    var _navigator$clipboard;
+    return (_navigator$clipboard = navigator.clipboard) === null || _navigator$clipboard === void 0 ? void 0 : _navigator$clipboard.writeText(code.textContent).then(() => flash(copy, t('Copiar código')));
+  });
+  var share = btn(t('Compartir'), /*#__PURE__*/_asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee() {
+    var _navigator$clipboard2;
+    var link, _t;
+    return _regenerator().w(function (_context) {
+      while (1) switch (_context.p = _context.n) {
+        case 0:
+          link = `${location.origin}${location.pathname}?addfriend=${encodeURIComponent(code.textContent)}`;
+          if (!navigator.share) {
+            _context.n = 5;
+            break;
+          }
+          _context.p = 1;
+          _context.n = 2;
+          return navigator.share({
+            title: 'Muzaflix',
+            text: link
+          });
+        case 2:
+          _context.n = 4;
+          break;
+        case 3:
+          _context.p = 3;
+          _t = _context.v;
+        case 4:
+          _context.n = 6;
+          break;
+        case 5:
+          (_navigator$clipboard2 = navigator.clipboard) === null || _navigator$clipboard2 === void 0 || _navigator$clipboard2.writeText(link).then(() => flash(share, t('Compartir')));
+        case 6:
+          return _context.a(2);
+      }
+    }, _callee, null, [[1, 3]]);
+  })));
+  codeRow.append(copy, share);
+  codeBox.append(el('p', '', t('Compartilo para que tus amigos te encuentren en Muzaflix.')), code, codeRow);
+  if (tv) codeRow.style.display = 'none'; // en la tele no hay a dónde copiar
+  section(t('Mi perfil'), card(hero), el('h4', 'cfgx-code-title', t('Código de amigo')), card(codeBox));
+  function fillProfile() {
+    var _activo2 = activo(),
+      all = _activo2.all,
+      p = _activo2.p;
+    var src = p ? p.avatar || getAvatarUrl('bottts', p.name, '#2980b9') : '';
+    [img, big].forEach(i => {
+      i.style.display = src ? '' : 'none';
+      if (src) i.src = src;
+    });
+    name.textContent = nick.textContent = p ? p.name : '';
+    editBtn.style.display = p ? '' : 'none';
+    if (p && !p.socialCode) {
+      var _window$_mzxEnsureSoc, _window2;
+      p.socialCode = generateSocialCode();
+      saveProfiles(all);
+      (_window$_mzxEnsureSoc = (_window2 = window)._mzxEnsureSocialProfile) === null || _window$_mzxEnsureSoc === void 0 || _window$_mzxEnsureSoc.call(_window2, p, null);
+    }
+    code.textContent = p ? p.socialCode : '—';
+  }
+  var back = () => {
+    if (!volver || $('profile-edit-screen').classList.contains('open')) return;
+    volver = false;
+    $('profile-screen').style.display = 'none';
+    window.openAjustes();
+  };
+  $('profile-edit-save-btn').addEventListener('click', back);
+  $('profile-edit-cancel-btn').addEventListener('click', back);
+  (_$ = $('profile-edit-delete-btn')) === null || _$ === void 0 || _$.addEventListener('click', () => {
+    if (!$('profile-edit-screen').classList.contains('open')) volver = false;
+  });
+
+  /* ── Apariencia: temas con vista previa, e idioma ── */
+  var themes = $('cfg-theme-grid');
+  var PAL = {
+    esmeralda: ['#050705', '#0e150e', '#00ff66'],
+    oceano: ['#04070a', '#0b1219', '#00c8ff'],
+    carmesi: ['#080505', '#150c0d', '#ff3d4f'],
+    violeta: ['#06050a', '#110e18', '#a78bfa'],
+    ambar: ['#080604', '#15110a', '#ffb020'],
+    rosa: ['#080508', '#160c13', '#ff4fa3'],
+    medianoche: ['#050505', '#101010', '#e5e7eb']
+  };
+  var swatches = [...themes.querySelectorAll('.cfg-swatch')];
+  swatches.forEach(b => {
+    var _ref2 = PAL[b.dataset.theme] || PAL.esmeralda,
+      _ref3 = _slicedToArray(_ref2, 3),
+      bg = _ref3[0],
+      su = _ref3[1],
+      ac = _ref3[2];
+    b.style.cssText = `--p-bg:${bg};--p-su:${su};--p-ac:${ac}`;
+    var label = b.getAttribute('aria-label');
+    b.innerHTML = '<span class="cfgx-prev"><span class="t"></span><span class="h"></span><span class="c"><i></i><i></i><i></i></span></span><span class="cfgx-name"></span>';
+    b.lastElementChild.textContent = window.MZ_I18N ? window.MZ_I18N.t(label) : label;
+  });
+  themes.replaceChildren(...swatches);
+  var ambient = $('cfg-ambient-toggle').parentElement;
+  ambient.style.borderBottom = '0';
+  ambient.setAttribute('translate', 'yes');
+  var ambCard = card(ambient);
+  ambCard.style.marginTop = '14px';
+  var langs = $('cfg-lang-grid');
+  var rowT = $('cfg-theme-toggle'),
+    rowL = $('cfg-lang-toggle');
+  [rowT, rowL].forEach(r => r.setAttribute('translate', 'yes'));
+  var tCard = el('div', 'cfgx-themes');
+  tCard.append(rowT, themes);
+  var lCard = el('div', 'cfgx-langs');
+  lCard.append(rowL, langs);
+  if (!tv && matchMedia('(max-width: 768px)').matches) {
+    // celular: una sola tarjeta, como antes
+    section(window.MZ_I18N ? window.MZ_I18N.t('Apariencia') : 'Apariencia', el('h4', '', t('Tema')), card(rowT, themes, ambient));
+  } else section(window.MZ_I18N ? window.MZ_I18N.t('Apariencia') : 'Apariencia', el('h4', '', t('Tema')), tCard, ambCard);
+  section(t('Idioma'), lCard);
+  panes[panes.length - 1].pane.classList.add('cfgx-lang');
+
+  /* ── Datos ── */
+  var cwBtn = $('cfg-limpiar-cw-btn'),
+    cwInfo = el('div', 'cfgx-box'),
+    count = el('p');
+  cwBtn.setAttribute('translate', 'yes');
+  cwBtn.style.borderTop = '1px solid var(--border)';
+  cwInfo.append(el('p', '', t('Quita todos los títulos de la fila. Mi Lista no se toca.')), count);
+  var fillCount = () => {
+    count.textContent = t('Títulos guardados:') + ' ' + (typeof getContinueWatching === 'function' ? getContinueWatching().length : 0);
+  };
+  cwBtn.addEventListener('click', () => setTimeout(fillCount, 100));
+  section(window.MZ_I18N ? window.MZ_I18N.t('Datos') : 'Datos', el('h4', '', t('Continuar viendo')), card(cwInfo, cwBtn));
+
+  /* ── Acerca de ── */
+  var top = el('div', 'cfgx-box'),
+    logo = el('div', 'cfgx-logo');
+  logo.innerHTML = 'Muza<span>flix</span>';
+  top.append(logo, el('p', '', t('Tu guía de streaming de películas y series.')), el('p', '', t('Versión') + ' 1.1'));
+  var grid = el('div', 'cfgx-about');
+  var info = function info(title) {
+    for (var _len2 = arguments.length, body = new Array(_len2 > 1 ? _len2 - 1 : 0), _key2 = 1; _key2 < _len2; _key2++) {
+      body[_key2 - 1] = arguments[_key2];
+    }
+    var c = card(el('b', '', title), ...body.map(x => typeof x === 'string' ? el('p', '', x) : x));
+    if (tv) c.tabIndex = 0; // para poder bajar con el control
+    grid.append(c);
+  };
+  info(t('Perfiles'), t('Cada persona tiene su lista, su progreso y su avatar.'));
+  info(t('Mi Lista y Continuar viendo'), t('Guardá títulos para después y retomá donde quedaste.'));
+  info(t('Social y Ver en grupo'), t('Sumá amigos con tu código, mirá su actividad y vean algo a la vez, con chat.'));
+  info(t('En la tele'), t('Usá las flechas para moverte, OK para elegir y Atrás para volver.'));
+  var tmdb = el('p'),
+    link = el('a', '', 'themoviedb.org');
+  link.href = 'https://www.themoviedb.org';
+  link.target = '_blank';
+  tmdb.append(link);
+  info(t('Créditos'), t('Este producto usa la API de TMDb, pero no está avalado ni certificado por TMDb.'), tmdb);
+  info(t('Aviso legal'), t('Muzaflix no almacena ni aloja contenido multimedia o archivos de video en sus servidores.'));
+  var mode = tv ? 'TV' : t(matchMedia('(max-width: 768px)').matches ? 'Celular' : 'Computadora');
+  info(t('Este dispositivo'), t('Modo') + ': ' + mode, t('Idioma') + ': ' + (window.MZ_I18N ? window.MZ_I18N.languages[lang].name : 'Español'));
+  section(window.MZ_I18N ? window.MZ_I18N.t('Acerca de') : 'Acerca de', card(top), grid);
+  if (tv) {
+    item(window.MZ_I18N ? window.MZ_I18N.t('Social') : 'Social', leave(() => $('muzaflix-nav-social').click()));
+    item(window.MZ_I18N ? window.MZ_I18N.t('Ver en grupo') : 'Ver en grupo', leave(() => $('muzaflix-nav-grupo').click()));
+  }
+  var out = $('cfg-signout-section');
+  out.setAttribute('translate', 'yes');
+  nav.append(out);
+  wrap.append(nav, main);
+  old.replaceWith(wrap);
+  panes[0].show();
+  var open = false;
+  new MutationObserver(() => {
+    var now = screen.classList.contains('muzaflix-force-show');
+    if (now === open) return;
+    open = now;
+    if (!now) return;
+    fillProfile();
+    fillCount();
+    panes[0].show();
+    main.scrollTop = 0;
+    if (tv) setTimeout(() => panes[0].tab.focus(), 350);
+  }).observe(screen, {
+    attributes: true,
+    attributeFilter: ['class']
+  });
+})();
+</script>
+<style>/* TV: sin barra lateral */
+html.tv-mode #muzaflix-sidebar, html.tv-mode #muzaflix-sidebar-backdrop, html.tv-mode #muzaflix-menu-toggle { display: none !important; }
+</style>
+<style>/* TV: en Series/Películas el degradado no debe tapar el primer título */
+html.tv-mode body.tv-mode.tv-sec #tv-nav { height: 110px; background: linear-gradient(to bottom, var(--bg) 0, var(--bg) 40px, transparent 100%); }
+html.tv-mode body.tv-mode.tv-sec #tv-section { padding-top: 110px; }
+html.tv-mode body.tv-mode.tv-sec #tv-section .section { scroll-margin-top: 110px; }
+</style>
+<style>/* TV: hero con "Ver ahora" + botón de Mi Lista */
+#hero-add-btn { display: none; }
+html.tv-mode body.tv-mode #hero-info-btn { display: none !important; }
+html.tv-mode body.tv-mode .hero-buttons { flex-direction: row !important; flex-wrap: nowrap !important; align-items: center; justify-content: flex-start; }
+html.tv-mode body.tv-mode #hero-play-btn { width: 260px !important; flex: none; height: 54px; justify-content: center; border-radius: 999px; }
+html.tv-mode body.tv-mode #hero-add-btn { display: flex; flex: none; align-items: center; justify-content: center; width: 54px !important; height: 54px; padding: 0; border-radius: 50%; background: rgba(60,62,66,.65); color: #fff; border: 1px solid rgba(255,255,255,.16); }
+html.tv-mode body.tv-mode #hero-add-btn:focus { background: rgba(120,123,128,.85); outline: 3px solid #fff !important; outline-offset: 2px; }
+</style>
+<script>
+/* TV: guardar en Mi Lista el título que muestra el hero */
+(function () {
+  var play = document.getElementById('hero-play-btn');
+  if (!play || !document.documentElement.classList.contains('tv-mode')) return;
+  var add = document.createElement('button');
+  add.id = 'hero-add-btn'; add.type = 'button'; add.className = 'hero-btn';
+  play.parentNode.insertBefore(add, play.nextSibling);
+  var drawn = null;
+  function paint() {
+    var on = !!(heroItem && isFav(heroItem.id));
+    if (on === drawn) return;
+    drawn = on;
+    add.setAttribute('aria-label', on ? 'Quitar de Mi Lista' : 'Añadir a Mi Lista');
+    add.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">' +
+      (on ? '<polyline points="20 6 9 17 4 12"/>' : '<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>') + '</svg>';
+  }
+  add.addEventListener('click', function () {
+    if (!heroItem) return;
+    toggleFav(heroItem);
+    paint();
+  });
+  paint();
+  setInterval(paint, 500);
+})();
+</script>
+<style>/* TV: separación, resplandor suave y foco blanco en los botones del hero */
+html.tv-mode body.tv-mode .hero-buttons { gap: 0 !important; margin-top: 14px; }
+html.tv-mode body.tv-mode #hero-add-btn { margin-left: 16px; }
+html.tv-mode body.tv-mode #hero-play-btn { box-shadow: 0 4px 14px rgba(var(--accent-rgb),.18) !important; }
+html.tv-mode body.tv-mode #hero-play-btn:focus, html.tv-mode body.tv-mode #hero-add-btn:focus { background: #fff !important; color: #000 !important; border-color: #fff; outline: none !important; box-shadow: 0 6px 18px rgba(0,0,0,.5) !important; transform: scale(1.06); }
+</style>
 </body>
 </html>
